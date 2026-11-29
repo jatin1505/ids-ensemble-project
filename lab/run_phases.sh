@@ -35,6 +35,18 @@ if [ "$EUID" -ne 0 ]; then
     exit 1
 fi
 
+# Only one run at a time. Two runs at once against the same lab mix their traffic, so the
+# phase labels of both become wrong (this happened once: two full runs overlapped for
+# 6 minutes). The lock is held by every tool this script starts, so it also stays held if
+# the script is killed while a flood tool is still running.
+exec 9> /run/ids-lab-run_phases.lock
+if ! flock -n 9; then
+    echo "Another run_phases.sh is already running, or a tool from an earlier run is still active."
+    echo "Wait for it to finish. To stop everything and start clean:"
+    echo "  sudo bash lab/lab_down.sh && sudo bash lab/lab_up.sh"
+    exit 1
+fi
+
 LAB_NET_PREFIX="${LAB_NET_PREFIX:-192.168.77.}"
 SERVER="${1:-${LAB_NET_PREFIX}10}"
 NS="${NS-lab-t}"

@@ -1,0 +1,11 @@
+{
+  "name": "magnetswitch",
+  "author": "Suyash Shirsat",
+  "pins": [
+    "GND",
+    "",
+    "",
+    "R1"
+  ],
+  "controls": []
+}

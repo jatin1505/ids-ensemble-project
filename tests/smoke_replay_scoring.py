@@ -23,7 +23,9 @@ What "good" looks like:
   - the models load without a FileNotFoundError,
   - every row gets a final_score between 0 and 1 and a Low/Medium/High level,
   - model_breakdown has exactly isolation_forest, autoencoder and gmm,
-  - a per-row scoring time of well under a second (the live loop needs this).
+  - a per-row scoring time of well under a second (the live loop needs this),
+  - batch scoring (the live path) gives the same answers as row-by-row scoring
+    (the replay path, which was validated first), and is much faster per row.
 Some benign rows being flagged Medium or High is expected: at the current
 threshold about 40% of benign validation rows are (docs/LIVE_CAPTURE_HANDOFF.md,
 section 2.8). This script reports it but does not treat it as a failure.
@@ -75,6 +77,7 @@ def main() -> None:
     print(f"  loaded in {time.time() - t0:.1f}s\n")
 
     problems = []
+    single_events = []
     flagged = {"benign": 0, "attack": 0}
     total = {"benign": 0, "attack": 0}
     times_ms = []
@@ -91,6 +94,7 @@ def main() -> None:
         )
         ms = (time.time() - t) * 1000
         times_ms.append(ms)
+        single_events.append(event)
 
         breakdown = event.model_breakdown
         print(f"{str(row[LABEL_COL]):<26}{event.risk_level:<8}{event.final_score:>7.3f}   "
@@ -114,6 +118,25 @@ def main() -> None:
           f"attack {flagged['attack']}/{total['attack']}")
     print(f"Scoring time per row: mean {sum(times_ms) / len(times_ms):.0f} ms, "
           f"max {max(times_ms):.0f} ms (the first row is usually the slowest)")
+
+    # The live path scores many rows at once. It must agree with the validated row-by-row path.
+    n = len(sample)
+    t = time.time()
+    batch_events = model_runtime.score_batch(
+        sample,
+        flow_ids=[f"smoke-{i}" for i in range(n)],
+        timestamps=[time.time()] * n,
+        protocols=["TCP"] * n,
+        attack_categories=sample[LABEL_COL].tolist(),
+    )
+    batch_ms = (time.time() - t) * 1000 / n
+    worst = max(abs(a.final_score - b.final_score) for a, b in zip(single_events, batch_events))
+    print(f"Batch scoring: {batch_ms:.1f} ms per row over {n} rows; "
+          f"largest difference from row-by-row scoring: {worst:.2e}")
+    if worst > 1e-4:
+        problems.append(f"batch and row-by-row final scores differ by up to {worst:.2e}")
+    if [e.risk_level for e in single_events] != [e.risk_level for e in batch_events]:
+        problems.append("batch and row-by-row scoring give different risk levels")
 
     print()
     if problems:

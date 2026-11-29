@@ -15,6 +15,14 @@ matplotlib==3.8.4
 seaborn==0.13.2
 tensorflow==2.15.0
 
+# Dashboard sign-in and backend auth (backend/auth.py, backend/auth_routes.py, backend/main.py).
+# These were missing from an earlier version of this file. Lower bounds only: pin the exact
+# versions your environment uses with:  pip freeze | grep -iE "jwt|dotenv|google-auth|requests"
+python-dotenv>=1.0
+PyJWT>=2.8
+google-auth>=2.29
+requests>=2.31
+
 # Live-capture extension: reads packets from .pcap files (live/feature_extractor.py)
 dpkt==1.9.8
 

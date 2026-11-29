@@ -1,0 +1,11 @@
+{
+  "name": "100uf-capacitor",
+  "author": "Jatin Kadam",
+  "pins": [
+    "Negative",
+    "",
+    "",
+    "Psitive"
+  ],
+  "controls": []
+}
