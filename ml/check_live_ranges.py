@@ -59,7 +59,11 @@ from live.feature_extractor import COMPUTED, FEATURE_COLUMNS, load_feature_colum
 NORMAL_PHASES = ["normal_light", "normal_busy"]
 FLAG_OUT = 0.5      # at least this share of live windows outside the benign range: OUT
 FLAG_CHECK = 0.1    # at least this share: check
-TOLERANCE = 1e-6    # float noise from un-scaling (values like -3.5e-13 are really 0)
+# The benign training data was stored as float32 after scaling, so un-scaling it leaves a
+# relative error of about 1e-4 (a true 1514 comes back as 1513.9998; a true 0 as -3.5e-13).
+# A live value that equals the benign limit exactly must not count as "outside" because of
+# that, so the allowed margin is relative to the size of the numbers (but never below 1e-4).
+REL_TOLERANCE = 1e-4
 
 
 def benign_ranges():
@@ -89,6 +93,10 @@ def main():
     scaler, p1, p50, p99 = benign_ranges()
     print(f"Live windows from the normal phases: {len(normal):,} "
           f"({', '.join(f'{p}: {(normal.phase == p).sum():,}' for p in NORMAL_PHASES)})")
+    for p in NORMAL_PHASES:
+        if (normal["phase"] == p).sum() == 0:
+            print(f"WARNING: no windows for {p}. Was the phase log complete, and does it belong to "
+                  f"this capture?  (python3 lab/check_session.py shows what ran.)")
     print(f"Benign training rows: {np.load(PROCESSED_DIR / 'X_train_benign.npy', mmap_mode='r').shape[0]:,}\n")
 
     print(f"{'feature':<18}{'benign p1':>10}{'median':>10}{'p99':>10}   "
@@ -97,7 +105,8 @@ def main():
     for name in COMPUTED:
         i = FEATURE_COLUMNS.index(name)
         live = normal[name].to_numpy(dtype="float64")
-        share_out = float(np.mean((live < p1[i] - TOLERANCE) | (live > p99[i] + TOLERANCE)))
+        tolerance = REL_TOLERANCE * max(1.0, abs(p1[i]), abs(p99[i]))
+        share_out = float(np.mean((live < p1[i] - tolerance) | (live > p99[i] + tolerance)))
         l1, l50, l99 = np.percentile(live, [1, 50, 99])
         z = (l50 - scaler.mean_[i]) / scaler.scale_[i]
         flag = "OUT" if share_out >= FLAG_OUT else "check" if share_out >= FLAG_CHECK else "ok"

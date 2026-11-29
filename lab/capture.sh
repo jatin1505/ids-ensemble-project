@@ -28,6 +28,13 @@ if [ "$EUID" -ne 0 ]; then
     exit 1
 fi
 
+# Only one capture at a time: two captures would both record the same traffic.
+exec 8> /run/ids-lab-capture.lock
+if ! flock -n 8; then
+    echo "Another capture.sh is already running. Stop it with Ctrl+C in its terminal first."
+    exit 1
+fi
+
 NAME="${1:-session}"
 NS="${NS-lab-s}"
 IFACE="${IFACE:-veth-s}"

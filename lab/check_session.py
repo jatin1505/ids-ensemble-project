@@ -31,6 +31,11 @@ from pathlib import Path
 
 ACCEPTED_EXIT_CODES = {0, 124}
 MIN_PACKETS = 100      # fewer packets than this in a phase: it did not really run
+# Traffic outside every phase is normal in small amounts (the idle gaps, a few late
+# retransmissions). A lot of it means something else was running: for example a second
+# run_phases.sh at the same time, or a phase log that belongs to a different capture.
+MAX_OUTSIDE_FRACTION = 0.01
+MIN_OUTSIDE_ALLOWED = 5000
 MAX_NORMAL_FRAME = 1514  # MTU 1500 + 14-byte Ethernet header
 
 # With "-tt -e -q" every line starts with an epoch timestamp and contains
@@ -58,7 +63,14 @@ def read_capture(pcap):
 
 def main():
     if len(sys.argv) != 3:
-        sys.exit(__doc__)
+        given = len(sys.argv) - 1
+        print(f"Expected exactly two files (one .pcap and one phases .csv) but got {given} argument(s).",
+              file=sys.stderr)
+        if given > 2:
+            print("A * pattern probably matched several sessions. List them with  ls ~/lab-captures/  and "
+                  "give the pcap and the phases_*.csv of the SAME session.", file=sys.stderr)
+        print("Usage: python3 lab/check_session.py <capture.pcap> <phases.csv>", file=sys.stderr)
+        sys.exit(2)
     pcap, phases_csv = Path(sys.argv[1]), Path(sys.argv[2])
     for path in (pcap, phases_csv):
         if not path.is_file():
@@ -99,7 +111,13 @@ def main():
             problems.append(f"{row['phase']}: only {count} packets captured, "
                             f"so the phase did not really run (or the capture was not running)")
 
-    print(f"\nPackets outside any phase (idle gaps, setup): {len(times) - in_phases:,}")
+    outside = len(times) - in_phases
+    print(f"\nPackets outside any phase (idle gaps, setup): {outside:,}")
+    if outside > max(MIN_OUTSIDE_ALLOWED, MAX_OUTSIDE_FRACTION * len(times)):
+        problems.append(
+            f"{outside:,} packets ({outside / len(times):.0%} of the capture) fall outside every phase of "
+            f"this phase log. Either another run (for example a second run_phases.sh) was active, or this "
+            f"phase log belongs to a different capture.")
 
     oversized = sum(1 for s in sizes if s > MAX_NORMAL_FRAME)
     if oversized:
