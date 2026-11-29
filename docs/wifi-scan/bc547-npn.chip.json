@@ -1,6 +1,0 @@
-{
-  "name": "bc547-npn",
-  "author": "Muhmmad Ali",
-  "pins": ["EMITTER", "COLLECTOR", "BASE"],
-  "controls": []
-}
