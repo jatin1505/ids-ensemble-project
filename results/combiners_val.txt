@@ -1,0 +1,26 @@
+Split: val | benign 26,176 | window-10 attack 21,173 | window-100 attack 1,071,758
+5 random calibrate/measure splits (benign and attack rows each cut in half).
+
+combiner                 AUC all    w10   w100 |  5%: FPR  TPR w10  TPR w100 |  1%: FPR  TPR w10  TPR w100
+----------------------------------------------------------------------------------------------------------
+equal_mean (current)       0.932  0.748  0.936 |     5.0%    19.4%     54.0% |     0.9%     3.8%     28.6%
+AE+GMM mean                0.989  0.794  0.993 |     5.0%    35.9%     98.8% |     1.0%    19.3%     66.3%
+max normalized             0.921  0.741  0.925 |     5.0%    18.2%     52.3% |     0.9%     3.7%     28.5%
+tail: max of 3             0.988  0.811  0.992 |     4.9%    35.6%     98.6% |     1.0%    18.9%     62.4%
+tail: mean of 3            0.989  0.817  0.992 |     4.9%    38.0%     99.6% |     1.0%    19.2%     67.3%
+tail: max AE,GMM           0.990  0.824  0.993 |     5.0%    39.0%     98.9% |     1.0%    20.4%     71.7%
+logistic (tail inputs)     0.993  0.822  0.996 |     5.0%    40.0%     99.4% |     1.0%    21.9%     94.0%
+
+Largest standard deviation of any number above across the 5 splits: 0.052
+
+How to read it:
+  AUC            how well the score separates benign from attack rows (0.5 = not at all).
+  5% / 1%        the threshold is set so that about 5% (1%) of CALIBRATION benign rows would be flagged.
+                 'FPR' is the false-alarm rate it really produces on held-out benign rows; it should
+                 be close to the budget. 'TPR' is the share of attack rows flagged.
+  w10 / w100     attacks whose rows are 10-packet averages (scans, spoofing, web attacks) against
+                 100-packet averages (floods). The w10 columns are the fair test: the same window
+                 size on both sides. Expect them to be lower than w100.
+  A combiner is better when its TPR is higher at the SAME FPR, mainly on the w10 columns.
+
+Choose from the validation split. Then rerun with --split test and report THAT.
