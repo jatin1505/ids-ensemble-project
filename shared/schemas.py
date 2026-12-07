@@ -24,9 +24,9 @@ as REQUIRED fields. CICIoT2023's CSV has no IP column at all (DECISIONS.md
 #6), so replay_engine.py could never actually have populated those --
 made them Optional instead of dropping them; see the field comments below.
 
-Live-capture extension: RiskEvent now carries a `source` field ("replay" or
-"live") so a replayed dataset row can never be mistaken for traffic captured
-from the lab (docs/LIVE_CAPTURE_HANDOFF.md, decision D5). It defaults to
+Live-capture extension: RiskEvent now carries a `source` field ("replay",
+"live" or "pcap") so a replayed dataset row or a recording can never be mistaken for
+traffic captured from the lab (docs/DECISIONS.md #20 and #23). It defaults to
 "replay", so every existing producer keeps working unchanged.
 """
 
@@ -41,10 +41,11 @@ ModelName = Literal["isolation_forest", "autoencoder", "gmm"]
 RiskLevel = Literal["Low", "Medium", "High"]
 
 # Where an event's input came from. "replay" = held-out CICIoT2023 rows
-# streamed on a timer; "live" = features extracted from packets we captured
-# ourselves. Every RiskEvent carries this so replay can never be mistaken for
-# live monitoring (docs/LIVE_CAPTURE_HANDOFF.md, decision D5).
-EventSource = Literal["replay", "live"]
+# streamed on a timer; "live" = features extracted from packets captured in
+# the lab as they happen; "pcap" = a RECORDED lab capture played back. Every
+# RiskEvent carries this so replay or a recording can never be mistaken for
+# live monitoring (docs/DECISIONS.md #20 and #23).
+EventSource = Literal["replay", "live", "pcap"]
 
 
 class ModelOutput(BaseModel):

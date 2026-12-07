@@ -1,0 +1,31 @@
+Split: test | benign 26,364 | window-10 attack 21,122 | window-100 attack 1,071,518
+5 random calibrate/measure splits (benign and attack rows each cut in half).
+
+combiner                 AUC all    w10   w100 |  5%: FPR  TPR w10  TPR w100 |  1%: FPR  TPR w10  TPR w100
+----------------------------------------------------------------------------------------------------------
+single: isolation_forest   0.902  0.732  0.905 |     5.1%    18.4%     36.5% |     1.0%     4.2%      3.5%
+single: autoencoder        0.992  0.801  0.995 |     4.9%    40.5%     99.4% |     1.0%    22.3%     92.8%
+single: gmm                0.989  0.781  0.994 |     4.9%    34.4%     98.7% |     1.0%    20.0%     70.3%
+equal_mean (current)       0.932  0.741  0.936 |     5.0%    20.0%     54.7% |     1.0%     4.8%     29.1%
+AE+GMM mean                0.990  0.785  0.994 |     4.8%    34.6%     98.7% |     1.0%    20.1%     70.4%
+max normalized             0.922  0.734  0.925 |     5.0%    18.7%     53.2% |     1.0%     4.6%     29.0%
+tail: max of 3             0.989  0.804  0.993 |     5.0%    35.0%     98.5% |     1.0%    19.3%     63.7%
+tail: mean of 3            0.990  0.808  0.994 |     5.0%    37.3%     99.6% |     1.0%    20.6%     76.8%
+tail: max AE,GMM           0.991  0.815  0.994 |     4.8%    38.1%     99.0% |     1.0%    21.0%     77.1%
+logistic (tail inputs)     0.993  0.814  0.996 |     4.8%    39.1%     99.4% |     1.0%    22.4%     95.7%
+
+Largest standard deviation of any number above across the 5 splits: 0.075
+Logistic regression weights on the surprise of each model (a weight near 0 or below means that model adds nothing):
+  isolation_forest -0.59,  autoencoder +3.09,  gmm +1.96
+
+How to read it:
+  AUC            how well the score separates benign from attack rows (0.5 = not at all).
+  5% / 1%        the threshold is set so that about 5% (1%) of CALIBRATION benign rows would be flagged.
+                 'FPR' is the false-alarm rate it really produces on held-out benign rows; it should
+                 be close to the budget. 'TPR' is the share of attack rows flagged.
+  w10 / w100     attacks whose rows are 10-packet averages (scans, spoofing, web attacks) against
+                 100-packet averages (floods). The w10 columns are the fair test: the same window
+                 size on both sides. Expect them to be lower than w100.
+  A combiner is better when its TPR is higher at the SAME FPR, mainly on the w10 columns.
+
+Choose from the validation split. Then rerun with --split test and report THAT.

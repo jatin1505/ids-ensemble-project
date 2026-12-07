@@ -201,6 +201,20 @@ def test_scoring_before_load_raises(monkeypatch):
         model_runtime.score_flow(make_rows(1).iloc[0], flow_id="x", timestamp=0.0)
 
 
+def test_oriented_scores_flip_the_sign_of_the_lower_is_anomalous_models(fake_runtime):
+    rows = make_rows(6)
+    oriented = model_runtime.oriented_scores(rows)
+    raw = fake_raw_scores(FakeScaler().transform(rows.to_numpy()).astype("float32"))
+    assert np.allclose(oriented["isolation_forest"], -raw["isolation_forest"], atol=1e-4)
+    assert np.allclose(oriented["autoencoder"], raw["autoencoder"], atol=1e-4)
+    assert np.allclose(oriented["gmm"], -raw["gmm"], atol=1e-4)
+
+
+def test_pcap_is_an_accepted_source(fake_runtime):
+    events = model_runtime.score_batch(make_rows(2), flow_ids=["a", "b"], timestamps=[0, 0], source="pcap")
+    assert [e.source for e in events] == ["pcap", "pcap"]
+
+
 # ---------------------------------------------------------------- end to end with the extractor
 def test_an_extracted_window_can_be_filled_and_scored_as_live(fake_runtime):
     def frame(length):

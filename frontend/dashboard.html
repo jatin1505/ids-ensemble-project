@@ -284,6 +284,9 @@
   @media (prefers-reduced-motion: reduce) {
     .illustration-svg circle.node-alert, .illustration-svg .edge-active, .illustration-svg .sweep-wedge { animation: none; }
   }
+.mode-banner { background: #3a2f12; color: #ffd98a; border-bottom: 1px solid #6b5420; padding: 8px 18px; font-size: 13px; }
+  .feed-row.src-live { border-left: 3px solid #4ea1ff; }
+  .feed-row.src-pcap { border-left: 3px solid #b48cff; }
 </style>
 </head>
 <body>
@@ -873,10 +876,10 @@ function Feed({ events }) {
           <div className="feed-empty">Waiting for the first flow…</div>
         ) : (
           events.map((e) => (
-            <div className={`feed-row risk-${e.risk_level}`} key={e.flow_id + e.timestamp}>
+            <div className={`feed-row risk-${e.risk_level} src-${e.source || "replay"}`} key={e.flow_id + e.timestamp}>
               <span className="flow-id">{e.flow_id}</span>
               <span className="proto">{e.protocol || "—"}</span>
-              <span className="category">{e.attack_category || "—"}</span>
+              <span className="category">{e.attack_category || (e.source && e.source !== "replay" ? `${e.source} traffic` : "—")}</span>
               <span className="score">{e.final_score.toFixed(3)}</span>
               <span className={`pill ${e.risk_level}`}>{e.risk_level}</span>
             </div>
@@ -917,6 +920,11 @@ function Dashboard({ config, authHook }) {
 
   return (
     <div className="app">
+      {current && current.source && current.source !== "replay" && (
+        <div className="mode-banner">
+          {current.source === "live" ? "LIVE" : "RECORDED"} lab traffic. Each reading summarizes the last 50 windows of packets captured in an isolated lab. Scores are not validated for this traffic type.
+        </div>
+      )}
       <div className="topbar">
         <div className="topbar-left">
           <div className="topbar-mark">FR</div>
@@ -926,7 +934,7 @@ function Dashboard({ config, authHook }) {
           </div>
         </div>
         <div className="topbar-right">
-          <span className="mode-badge">Dataset replay</span>
+          <span className="mode-badge">{current && current.source === "live" ? "Live lab capture" : current && current.source === "pcap" ? "Recorded lab capture" : "Dataset replay"}</span>
           <span className={`role-badge ${role}`}>{role}</span>
           <StatusBadge status={status} />
           <span className="signout-link" onClick={signOut}>Sign out</span>

@@ -1,0 +1,10 @@
+Rule: flag a window at the 5% benign budget; alert level from the share flagged among the last 50 windows.
+
+phase           windows  flagged |  time Low  Medium   High |    IF    AE   GMM  (share each model flags)
+normal_light     16,376    35.9% |        1%     79%    20% |    0%   19%   63%
+normal_busy      26,550    32.8% |        5%     81%    14% |    0%   17%   64%
+http_flood       34,919   100.0% |        0%      0%   100% |    0%  100%  100%
+syn_flood        31,858   100.0% |        0%      0%   100% |    0%  100%  100%
+udp_flood        10,808    99.7% |        0%      0%   100% |   99%  100%  100%
+icmp_flood       21,443   100.0% |        0%      0%   100% |    0%  100%  100%
+port_scan         1,625   100.0% |        0%      0%   100% |    0%  100%  100%

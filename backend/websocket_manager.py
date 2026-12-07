@@ -67,8 +67,31 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
+WS_UNAUTHORIZED = 4401   # the close code frontend/dashboard.html expects for a rejected token
+
+
+def _token_is_valid(token: str | None) -> bool:
+    """True only for a valid app login token (backend/auth.py)."""
+    if not token:
+        return False
+    # Imported here: backend.auth raises at import time if APP_JWT_SECRET is not set.
+    from backend.auth import verify_app_token
+    try:
+        result = verify_app_token(token)
+    except Exception:
+        return False
+    return result is not None and result is not False
+
+
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    # Reject a missing or invalid login token BEFORE registering the connection. The dashboard
+    # already sends ?token=... and shows its sign-in screen on code 4401. Without this check
+    # anyone who could reach the server could read the live stream.
+    if not _token_is_valid(websocket.query_params.get("token")):
+        await websocket.accept()
+        await websocket.close(code=WS_UNAUTHORIZED)
+        return
     await manager.connect(websocket)
     try:
         # The dashboard isn't expected to send us anything -- this just

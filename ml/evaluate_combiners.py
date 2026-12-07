@@ -18,6 +18,8 @@ Candidates:
   tail: mean of 3  same surprise, averaged
   tail: max AE,GMM same surprise, largest over the autoencoder and the GMM
   logistic         logistic regression on the 3 surprise values
+  single: <model>  each model ALONE, scored the same way. These rows are what makes
+                   "does the ensemble beat its parts?" (Objective 3) answerable.
 
 "Surprise" is the idea behind decision D22. For each model, take its raw
 anomaly score for a window and ask: what fraction of BENIGN windows scored at
@@ -73,6 +75,9 @@ WINDOW_10_LABELS = [
 ]
 
 COMBINERS = {
+    "single: isolation_forest": lambda N, S: S["isolation_forest"],
+    "single: autoencoder": lambda N, S: S["autoencoder"],
+    "single: gmm": lambda N, S: S["gmm"],
     "equal_mean (current)": lambda N, S: np.mean([N[m] for m in MODELS], axis=0),
     "AE+GMM mean": lambda N, S: (N["autoencoder"] + N["gmm"]) / 2.0,
     "max normalized": lambda N, S: np.max([N[m] for m in MODELS], axis=0),
@@ -109,7 +114,7 @@ def surprise(sorted_benign, x):
 
 
 def one_split(normalized, oriented, group, rng):
-    """One calibrate-then-measure round. Returns {combiner: {metric: value}}."""
+    """One calibrate-then-measure round. Returns ({combiner: {metric: value}}, logistic weights)."""
     benign = rng.permutation(np.flatnonzero(group == 0))
     attacks = rng.permutation(np.flatnonzero(group != 0))
     cal_b, ev_b = np.array_split(benign, 2)
@@ -160,7 +165,7 @@ def one_split(normalized, oriented, group, rng):
                 m = group_ev_a == g
                 out[f"tpr_{label}_{budget}"] = float(np.mean(s_ev_a[m] > threshold)) if m.any() else np.nan
         results[name] = out
-    return results
+    return results, logistic.coef_[0]
 
 
 def main():
@@ -184,8 +189,10 @@ def main():
           f"window-10 attack {int((group == 1).sum()):,} | window-100 attack {int((group == 2).sum()):,}")
     print(f"{args.repeats} random calibrate/measure splits (benign and attack rows each cut in half).\n")
 
-    rounds = [one_split(normalized, oriented, group, np.random.default_rng(args.seed + r))
-              for r in range(args.repeats)]
+    outcomes = [one_split(normalized, oriented, group, np.random.default_rng(args.seed + r))
+                for r in range(args.repeats)]
+    rounds = [o[0] for o in outcomes]
+    logistic_weights = np.mean([o[1] for o in outcomes], axis=0)
     names = list(rounds[0])
     keys = list(rounds[0][names[0]])
     mean = {n: {k: float(np.nanmean([r[n][k] for r in rounds])) for k in keys} for n in names}
@@ -203,6 +210,9 @@ def main():
               f"{m['fpr_0.01']:>9.1%}{m['tpr_w10_0.01']:>9.1%}{m['tpr_w100_0.01']:>10.1%}")
 
     print(f"\nLargest standard deviation of any number above across the {args.repeats} splits: {spread:.3f}")
+    print("Logistic regression weights on the surprise of each model (a weight near 0 or below means "
+          "that model adds nothing):")
+    print("  " + ",  ".join(f"{m} {w:+.2f}" for m, w in zip(MODELS, logistic_weights)))
     print("""
 How to read it:
   AUC            how well the score separates benign from attack rows (0.5 = not at all).
