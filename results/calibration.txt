@@ -1,0 +1,10 @@
+Saved /home/jatin-kadam/projects/ids-ensemble-project/ids-ensemble-project/ml/saved_models/benign_calibration.npz from 26,176 benign validation rows.
+
+Share of windows flagged (budget 5%):
+rule / model             benign  window-10  window-100
+decision                   5.0%      38.8%       98.9%
+isolation_forest           5.0%      17.8%       35.2%
+autoencoder                5.0%      41.3%       99.4%
+gmm                        5.0%      35.7%       98.8%
+
+'decision' is the rule used for alerts (autoencoder or GMM). The isolation forest row is shown for comparison only.

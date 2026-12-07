@@ -62,5 +62,9 @@ def test_unknown_source_is_rejected():
         _event(source="simulated")
 
 
+def test_pcap_source_marks_a_recorded_lab_capture():
+    assert _event(source="pcap").source == "pcap"
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))

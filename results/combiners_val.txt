@@ -3,6 +3,9 @@ Split: val | benign 26,176 | window-10 attack 21,173 | window-100 attack 1,071,7
 
 combiner                 AUC all    w10   w100 |  5%: FPR  TPR w10  TPR w100 |  1%: FPR  TPR w10  TPR w100
 ----------------------------------------------------------------------------------------------------------
+single: isolation_forest   0.902  0.739  0.905 |     5.0%    17.9%     35.3% |     0.9%     3.4%      2.6%
+single: autoencoder        0.991  0.811  0.995 |     5.1%    41.5%     99.4% |     1.1%    21.9%     90.1%
+single: gmm                0.989  0.790  0.993 |     5.0%    35.7%     98.8% |     1.0%    19.3%     66.2%
 equal_mean (current)       0.932  0.748  0.936 |     5.0%    19.4%     54.0% |     0.9%     3.8%     28.6%
 AE+GMM mean                0.989  0.794  0.993 |     5.0%    35.9%     98.8% |     1.0%    19.3%     66.3%
 max normalized             0.921  0.741  0.925 |     5.0%    18.2%     52.3% |     0.9%     3.7%     28.5%
@@ -11,7 +14,9 @@ tail: mean of 3            0.989  0.817  0.992 |     4.9%    38.0%     99.6% |  
 tail: max AE,GMM           0.990  0.824  0.993 |     5.0%    39.0%     98.9% |     1.0%    20.4%     71.7%
 logistic (tail inputs)     0.993  0.822  0.996 |     5.0%    40.0%     99.4% |     1.0%    21.9%     94.0%
 
-Largest standard deviation of any number above across the 5 splits: 0.052
+Largest standard deviation of any number above across the 5 splits: 0.054
+Logistic regression weights on the surprise of each model (a weight near 0 or below means that model adds nothing):
+  isolation_forest -0.82,  autoencoder +3.24,  gmm +2.05
 
 How to read it:
   AUC            how well the score separates benign from attack rows (0.5 = not at all).

@@ -305,3 +305,33 @@ WebSocket JSON now carries the field, so the dashboard can show which is which. 
 half of #13's rule that replay is never presented as live. `model_name` and `model_breakdown` also
 no longer trigger pydantic's protected-namespace warning (`protected_namespaces=()`). Tests:
 `tests/test_schemas.py`.
+
+### 21. The live alert rule is calibrated on benign data and leaves the isolation forest out of the decision
+The replay rule averages the three normalized scores with equal weights. On the first clean lab session it rated 36.1% of normal windows Medium and never High: normal windows have autoencoder and GMM scores near 0, so the average was just the isolation forest's score divided by 3, and about half of normal windows get an isolation forest score near 0.50, higher than its score for the HTTP flood (0.36), the SYN flood (0.38) and the scan (0.13).
+
+**Evidence** (validation split: 26,176 benign, 21,173 window-10 attack, 1,071,758 window-100 attack rows; five random calibrate/measure splits; the threshold is set from the calibration half of the benign rows and the false-alarm rate is measured on the held-out half, so the 5% and 1% budgets really held: realized rates 4.9% to 5.0% and 0.9% to 1.0%):
+
+| rule | AUC all | window-10 | window-100 | flagged at 5% budget (window-10 / window-100) | flagged at 1% budget |
+|---|---|---|---|---|---|
+| equal mean (the replay rule) | 0.932 | 0.748 | 0.936 | 19.4% / 54.0% | 3.8% / 28.6% |
+| AE + GMM mean | 0.989 | 0.794 | 0.993 | 35.9% / 98.8% | 19.3% / 66.3% |
+| max of the three normalized scores | 0.921 | 0.741 | 0.925 | 18.2% / 52.3% | 3.7% / 28.5% |
+| **benign-calibrated surprise, larger of AE and GMM (chosen)** | **0.990** | **0.824** | **0.993** | **39.0% / 98.9%** | **20.4% / 71.7%** |
+| logistic regression on the three surprises | 0.993 | 0.822 | 0.996 | 40.0% / 99.4% | 21.9% / 94.0% |
+
+**Decision:** a window is flagged when the larger of the autoencoder's and the GMM's surprise (how rare its score is among benign windows) passes the threshold that flags 5% of benign windows. `ensemble/calibrated_rule.py`, calibration from `ml/fit_benign_calibration.py`. The isolation forest is not in the decision; its own 5% flag is kept for display.
+**Rejected:** the logistic regression. It trains on attack labels, which contradicts #1, and its gain on the hard window-10 attacks is within noise (AUC 0.822 against 0.824; 40.0% against 39.0% at 5%). Its advantage on floods at the 1% budget (94.0% against 71.7%) is noted, not adopted.
+**Not changed:** the replay baseline still uses `ensemble/risk_engine.py` (#12), so earlier replay results stay comparable. The calibrated rule is used in live and playback mode.
+**Pending:** the same table on the test split (`python ml/evaluate_combiners.py --split test`, with single-model rows) goes in the report. The rule was chosen on validation only; lab sessions confirm it (#22) and were not used to choose it.
+
+### 22. The alert level is read from the share of flagged windows among the last 50
+A single window says little, and showing the worst of many windows would flag normal traffic almost always: at a 5% per-window budget the worst of 14, 40 and 150 windows is flagged 51%, 87% and 100% of the time. So the dashboard receives a summary of the last 50 windows: `final_score` is the share the rule flagged, `risk_level` is Medium at 8 of 50 or more and High at 25 of 50 or more (Low while fewer than 20 windows have been seen), and `model_breakdown` holds the share each model flags on its own.
+
+**Why these numbers:** if windows were independent, normal traffic (5% flagged) would reach 8 of 50 in 0.3% of readings and 25 of 50 essentially never, while window-10 attacks (about 39% flagged at 5%) reach 8 of 50 in 99.99% of readings and floods (about 99%) always reach 25.
+**Caveat, and the check:** consecutive windows are correlated (a connection setup makes several unusual windows in a row), so the independence figures are optimistic. `ml/confirm_live_rule.py` measures the real share of time spent Low, Medium and High on the ordered lab phases. It confirms; it does not choose.
+**Rate:** at most one summary event every 0.25 s (4 per second), however many windows arrive (up to about 600 per second). This replaces the earlier idea of sending the highest-scoring window of each 250 ms.
+
+### 23. Run modes, the `pcap` source value and the WebSocket token check
+`IDS_MODE` selects the engine: `replay` (default, unchanged), `live` (packets from a FIFO that `lab/live_feed.sh` fills from inside the lab) and `playback` (a recorded lab capture, `IDS_PCAP`). Events from playback carry `source: "pcap"`, so a recording is never presented as live (`EventSource` is now `replay`, `live` or `pcap`).
+**Security fixes made in the same change:** `/ws` now verifies the login token (`backend/websocket_manager.py`, tests in `tests/test_websocket_auth.py`); until then the server accepted any connection although the dashboard sent a token and `main.py`'s comments said it was required. `backend/main.py` no longer prints `APP_JWT_SECRET` (and the other debug lines) at startup; a secret that appeared in an old log or screenshot should be rotated.
+**Limits:** the live and playback engines need `ml/saved_models/benign_calibration.npz` (create it with `ml/fit_benign_calibration.py`) and `live/live_fill_values.json`. A failure in the engine task is printed at once (`[engine] stopped with an error`); the stream otherwise stays silent.

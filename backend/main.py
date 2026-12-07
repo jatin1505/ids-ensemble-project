@@ -11,9 +11,17 @@ Then visit:
     http://127.0.0.1:8000/docs     -- FastAPI's auto-generated API docs,
                                        useful for poking at endpoints
                                        without writing a frontend first
-    ws://127.0.0.1:8000/ws         -- the live event stream, now
-                                       requiring ?token=<app JWT> -- see
-                                       backend/auth.py / auth_routes.py
+    ws://127.0.0.1:8000/ws         -- the live event stream, requiring
+                                       ?token=<app JWT> -- see backend/auth.py,
+                                       auth_routes.py and websocket_manager.py
+
+What feeds the stream is chosen by the IDS_MODE environment variable:
+    IDS_MODE=replay    (default) held-out dataset rows, scored one by one
+    IDS_MODE=live      packets captured in the lab, read from the FIFO that
+                       lab/live_feed.sh fills (IDS_FIFO, default /tmp/ids-live.fifo)
+    IDS_MODE=playback  a recorded lab capture played back (IDS_PCAP=<file>,
+                       IDS_PLAYBACK_SPEED=1, IDS_PLAYBACK_LOOP=1)
+See docs/RUN_LIVE.md.
 """
 
 import asyncio
@@ -28,11 +36,7 @@ from dotenv import load_dotenv
 # Resolved relative to this file, not the terminal's cwd, so it doesn't
 # matter which directory you happen to launch uvicorn from.
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-print(f"[debug] looking for .env at: {Path(__file__).resolve().parent.parent / '.env'}")
-print(f"[debug] that path exists: {(Path(__file__).resolve().parent.parent / '.env').exists()}")
 import os
-print(f"[debug] APP_JWT_SECRET is now: {os.environ.get('APP_JWT_SECRET')!r}")
-print(f"[debug] GOOGLE_CLIENT_ID is now: {os.environ.get('GOOGLE_CLIENT_ID')!r}")
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -42,29 +46,56 @@ from backend.websocket_manager import router as websocket_router
 from backend.auth_routes import router as auth_router
 
 
+def _report_engine_failure(task: asyncio.Task) -> None:
+    """Say so out loud if the engine task dies; otherwise /ws just goes silent."""
+    if not task.cancelled() and task.exception() is not None:
+        print(f"[engine] stopped with an error: {task.exception()!r}")
+
+
+def _start_engine():
+    """Start whichever engine IDS_MODE asks for, as a background asyncio task."""
+    mode = os.environ.get("IDS_MODE", "replay").strip().lower()
+    if mode == "replay":
+        coroutine = run_replay()
+    elif mode == "live":
+        from backend import live_engine          # only loaded when needed
+        coroutine = live_engine.run_live()
+    elif mode == "playback":
+        from backend import live_engine
+        pcap = os.environ.get("IDS_PCAP")
+        if not pcap:
+            raise RuntimeError("IDS_MODE=playback needs IDS_PCAP=<path to a lab .pcap file>")
+        coroutine = live_engine.run_playback(
+            pcap,
+            speed=float(os.environ.get("IDS_PLAYBACK_SPEED", "1")),
+            loop_forever=os.environ.get("IDS_PLAYBACK_LOOP", "1") != "0",
+        )
+    else:
+        raise RuntimeError(f"IDS_MODE must be replay, live or playback, got {mode!r}")
+    task = asyncio.create_task(coroutine)
+    task.add_done_callback(_report_engine_failure)
+    print(f"[startup] {mode} engine started")
+    return task
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: launch the replay engine as a background asyncio task.
-    # run_replay() loads the trained models once (model_runtime.load_runtime())
-    # and then loops forever, scoring one replayed flow every
-    # REPLAY_INTERVAL_SECONDS and pushing it to every connected client
-    # via websocket_manager.manager.broadcast(). This is the ONLY thing
-    # that produces real RiskEvents -- there is deliberately no other
-    # trigger for it, so if this task isn't running, /ws stays silent.
-    replay_task = asyncio.create_task(run_replay())
-    print("[startup] replay engine started")
+    # Startup: launch the engine as a background asyncio task. It is the ONLY
+    # thing that produces RiskEvents -- there is deliberately no other trigger,
+    # so if this task isn't running, /ws stays silent.
+    engine_task = _start_engine()
 
     yield
 
     # Shutdown: cancel cleanly. Without this, uvicorn tearing down the
     # event loop on Ctrl+C can kill the task mid-broadcast and print a
     # noisy traceback for something that isn't actually a bug.
-    replay_task.cancel()
+    engine_task.cancel()
     try:
-        await replay_task
+        await engine_task
     except asyncio.CancelledError:
         pass
-    print("[shutdown] replay engine stopped")
+    print("[shutdown] engine stopped")
 
 
 app = FastAPI(title="IDS Backend", lifespan=lifespan)

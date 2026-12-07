@@ -32,14 +32,14 @@ import numpy as np
 import pandas as pd
 
 from ensemble.risk_engine import build_risk_event
-from ensemble.score_normalization import ScoreNormalizer
+from ensemble.score_normalization import SCORE_DIRECTION, ScoreNormalizer
 from shared.schemas import RiskEvent
 
 ROOT = Path(__file__).resolve().parent.parent
 MODELS_DIR = ROOT / "ml" / "saved_models"
 FILL_VALUES_PATH = ROOT / "live" / "live_fill_values.json"
 
-VALID_SOURCES = ("replay", "live")
+VALID_SOURCES = ("replay", "live", "pcap")
 BATCH_SIZE = 1024   # rows per call into the autoencoder
 
 _runtime: dict[str, object] | None = None
@@ -141,11 +141,9 @@ def fill_neutralized(features, fill_values: dict[str, float] | None = None):
 
 
 # ---------------------------------------------------------------- scoring
-def normalized_scores(rows: pd.DataFrame) -> dict[str, np.ndarray]:
-    """Score many rows at once. Returns {model name: normalized 0-1 scores, one per row},
-    where 1 always means "more anomalous" (sign-corrected and scaled by the frozen
-    normalizer). Rows must hold all 46 features with no NaN or infinity: call
-    fill_neutralized() first for live rows."""
+def _raw_scores(rows: pd.DataFrame) -> dict[str, np.ndarray]:
+    """Raw, unnormalized model outputs for many rows. Rows must hold all 46 features with no
+    NaN or infinity: call fill_neutralized() first for live rows."""
     runtime = _require_runtime()
     feature_columns: list[str] = runtime["feature_columns"]  # type: ignore[assignment]
 
@@ -165,13 +163,28 @@ def normalized_scores(rows: pd.DataFrame) -> dict[str, np.ndarray]:
     reconstruction = runtime["autoencoder"].predict(  # type: ignore[union-attr]
         features, batch_size=BATCH_SIZE, verbose=0
     )
-    raw_scores = {
+    return {
         "isolation_forest": runtime["isolation_forest"].decision_function(features),  # type: ignore[union-attr]
         "autoencoder": np.mean(np.square(features - reconstruction), axis=1),
         "gmm": runtime["gmm"].score_samples(features),  # type: ignore[union-attr]
     }
+
+
+def normalized_scores(rows: pd.DataFrame) -> dict[str, np.ndarray]:
+    """Score many rows at once. Returns {model name: normalized 0-1 scores, one per row},
+    where 1 always means "more anomalous" (sign-corrected and scaled by the frozen
+    normalizer). This is the replay path's scoring (ensemble/risk_engine.py)."""
+    runtime = _require_runtime()
     normalizer: ScoreNormalizer = runtime["normalizer"]  # type: ignore[assignment]
-    return normalizer.transform(raw_scores)
+    return normalizer.transform(_raw_scores(rows))
+
+
+def oriented_scores(rows: pd.DataFrame) -> dict[str, np.ndarray]:
+    """Raw scores with the sign of the "lower = more anomalous" models flipped, so that for
+    every model higher means more anomalous and no scaling or clipping is applied. This is
+    what the live rule calibrates against benign data (ensemble/calibrated_rule.py)."""
+    raw = _raw_scores(rows)
+    return {m: (-v if SCORE_DIRECTION[m] == "lower_is_anomalous" else v) for m, v in raw.items()}
 
 
 def score_batch(
