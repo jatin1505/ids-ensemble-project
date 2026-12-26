@@ -183,7 +183,8 @@ def paced(packets: Iterable, speed: float = 1.0) -> Iterator[tuple[float, bytes]
 
 
 # ------------------------------------------------------------------ the two entry points
-async def _run(packet_factory: Callable[[], Iterable], source: str) -> None:
+async def _run(packet_factory: Callable[[], Iterable], source: str,
+               ready_event: asyncio.Event | None = None) -> None:
     from backend.websocket_manager import manager   # imported here: needs the web framework
 
     loop = asyncio.get_running_loop()
@@ -205,6 +206,8 @@ async def _run(packet_factory: Callable[[], Iterable], source: str) -> None:
     for t in threads:
         t.start()
     print(f"[live] engine running, source={source}")
+    if ready_event is not None:
+        ready_event.set()
     try:
         while any(t.is_alive() for t in threads):
             await asyncio.sleep(0.5)
@@ -214,9 +217,10 @@ async def _run(packet_factory: Callable[[], Iterable], source: str) -> None:
             print(f"[live] {stats['dropped']} windows were dropped because scoring fell behind")
 
 
-async def run_live(fifo_path: str | None = None) -> None:
+async def run_live(fifo_path: str | None = None,
+                   ready_event: asyncio.Event | None = None) -> None:
     path = fifo_path or os.environ.get("IDS_FIFO", DEFAULT_FIFO)
-    await _run(lambda: fifo_packets(path), "live")
+    await _run(lambda: fifo_packets(path), "live", ready_event)
 
 
 async def run_playback(pcap_path: str, speed: float = 1.0, loop_forever: bool = True) -> None:

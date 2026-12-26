@@ -35,10 +35,12 @@ router = APIRouter()
 class ConnectionManager:
     def __init__(self):
         self.active_connections: list[WebSocket] = []
+        self.connection_roles: dict[WebSocket, str] = {}
 
-    async def connect(self, websocket: WebSocket):
+    async def connect(self, websocket: WebSocket, role: str = "user"):
         await websocket.accept()
         self.active_connections.append(websocket)
+        self.connection_roles[websocket] = role
 
     def disconnect(self, websocket: WebSocket):
         # Guard the removal: broadcast() below can already have dropped
@@ -47,12 +49,15 @@ class ConnectionManager:
         # ValueError.
         if websocket in self.active_connections:
             self.active_connections.remove(websocket)
+        self.connection_roles.pop(websocket, None)
 
     async def broadcast(self, event: RiskEvent):
-        message = event.model_dump_json()
         dead_connections = []
         for connection in self.active_connections:
             try:
+                role = self.connection_roles.get(connection, "user")
+                excluded = None if role == "admin" else {"model_breakdown", "attack_category"}
+                message = event.model_dump_json(exclude=excluded)
                 await connection.send_text(message)
             except Exception:
                 # A client can vanish between us listing connections and
@@ -70,17 +75,16 @@ manager = ConnectionManager()
 WS_UNAUTHORIZED = 4401   # the close code frontend/dashboard.html expects for a rejected token
 
 
-def _token_is_valid(token: str | None) -> bool:
-    """True only for a valid app login token (backend/auth.py)."""
+def _token_claims(token: str | None) -> dict | None:
+    """Return verified app-token claims, or None when the token is invalid."""
     if not token:
-        return False
-    # Imported here: backend.auth raises at import time if APP_JWT_SECRET is not set.
+        return None
     from backend.auth import verify_app_token
     try:
-        result = verify_app_token(token)
+        claims = verify_app_token(token)
     except Exception:
-        return False
-    return result is not None and result is not False
+        return None
+    return claims if isinstance(claims, dict) else None
 
 
 @router.websocket("/ws")
@@ -88,11 +92,15 @@ async def websocket_endpoint(websocket: WebSocket):
     # Reject a missing or invalid login token BEFORE registering the connection. The dashboard
     # already sends ?token=... and shows its sign-in screen on code 4401. Without this check
     # anyone who could reach the server could read the live stream.
-    if not _token_is_valid(websocket.query_params.get("token")):
+    claims = _token_claims(websocket.query_params.get("token"))
+    if claims is None:
         await websocket.accept()
         await websocket.close(code=WS_UNAUTHORIZED)
         return
-    await manager.connect(websocket)
+    email = claims.get("email")
+    from backend.auth import role_for_email
+    role = role_for_email(email) if isinstance(email, str) else "user"
+    await manager.connect(websocket, role)
     try:
         # The dashboard isn't expected to send us anything -- this just
         # blocks here so the connection stays registered, and so we

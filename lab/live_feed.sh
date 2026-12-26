@@ -24,6 +24,13 @@ if [ "$EUID" -ne 0 ]; then
     exit 1
 fi
 
+# Prevent the dashboard and a manually launched capture from racing over the FIFO.
+exec 8> /run/ids-lab-live_feed.lock
+if ! flock -n 8; then
+    echo "Another live_feed.sh is already running. Stop it before starting capture again."
+    exit 1
+fi
+
 FIFO="${IDS_FIFO:-/tmp/ids-live.fifo}"
 NS="${NS-lab-s}"
 IFACE="${IFACE:-veth-s}"
@@ -45,15 +52,25 @@ fi
 
 rm -f "$FIFO"
 mkfifo "$FIFO"
-chown "$REAL_USER": "$FIFO"
+APP_GROUP="$(id -gn "$REAL_USER")"
+chown "root:$APP_GROUP" "$FIFO"
 
 echo "Streaming ${NS:-<none>}/${IFACE} into ${FIFO}"
 echo "Start the backend in another terminal:  IDS_MODE=live uvicorn backend.main:app"
 echo "Press Ctrl+C to stop."
 
-# tcpdump blocks here until the backend opens the FIFO for reading.
+# The backend reads as REAL_USER; the root wrapper opens the write side before
+# tcpdump drops privileges. Keep packet data unavailable to other local users.
+chmod 0640 "$FIFO"
+abort_fifo_open() {
+    rm -f "$FIFO"
+    exit 130
+}
+trap abort_fifo_open INT
+exec 9>"$FIFO"
 trap ':' INT
-in_ns tcpdump -i "$IFACE" -nn -s 0 -U -Z "$REAL_USER" -w "$FIFO" '(ip or arp) and not port 22' || true
+in_ns tcpdump -i "$IFACE" -nn -s 0 -U -Z "$REAL_USER" -w - '(ip or arp) and not port 22' >&9 || true
+exec 9>&-
 
 rm -f "$FIFO"
 echo "Stopped."

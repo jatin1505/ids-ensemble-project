@@ -36,20 +36,53 @@ Use the real file name (`ls data/live/session2/`). Optional: `IDS_PLAYBACK_SPEED
 
 ## Live
 
-Four terminals, in this order:
+### Start capture from the admin dashboard
+
+The live-capture view is admin-only and operates only on the fixed `lab-s` / `lab-t`
+namespaces. First prepare the lab once:
 
 ```
-1)  sudo bash lab/lab_up.sh                         # the lab
-2)  sudo bash lab/live_feed.sh                      # packets into the FIFO (waits for the backend)
-3)  IDS_MODE=live ./start_ids.sh                    # backend and dashboard
-4)  sudo bash lab/run_phases.sh                     # the traffic (start it ONCE)
+bash lab/lab_setup.sh
+sudo bash lab/install_dashboard_helper.sh
 ```
 
-Stop with Ctrl+C in each terminal, then `sudo bash lab/lab_down.sh`.
+`lab_setup.sh` installs host packages and disables the system nginx service; read
+`docs/LAB_SETUP.md` before running it. The helper installer must be run manually with
+`sudo`. It installs a root-owned helper and fixed lab-up, lab-down, and packet-feed
+scripts, then grants the current local user passwordless sudo for five allowlisted helper
+actions. The web app never receives a general-purpose root command or arbitrary interface,
+namespace, or target input.
+Re-run the installer after updating any of these lab scripts so the root-owned copies are refreshed.
+
+Start the backend and dashboard normally with `./start_ids.sh`, sign in with an admin
+account, and open **Isolated lab**. Use **Start lab**, then **Start capture**. The dashboard
+switches from replay to the live packet scorer when capture begins and returns to the
+configured default mode when capture stops. Traffic generation remains CLI-only:
+
+```
+sudo bash lab/run_phases.sh
+```
+
+It targets only the isolated lab server and uses the existing rate-limited phases. Stop
+capture from the dashboard, then use **Stop lab** when finished. Shutting down the backend
+also stops a capture that the dashboard started.
+
+### CLI alternative
+
+The standalone mode remains available:
+
+```
+1)  sudo bash lab/lab_up.sh
+2)  sudo bash lab/live_feed.sh
+3)  IDS_MODE=live ./start_ids.sh
+4)  sudo bash lab/run_phases.sh
+```
+
+Stop the capture and backend, then run `sudo bash lab/lab_down.sh`.
 
 ## What the dashboard shows in playback and live
 
-A badge says "Live lab capture" or "Recorded lab capture", and a banner states that scores are not validated for this traffic type. Each reading summarizes the last 50 windows of 10 packets, at most four times a second:
+A badge says "Live lab capture" or "Recorded lab capture", and a banner states that scores are not validated for this traffic type. Each live reading is a rolling summary of the last 50 windows of 10 packets, emitted at most four times per second; it is not an individual flow:
 
 - the **score** is the share of those windows the rule flagged (0 to 1);
 - the **level** is Low below 8 of 50 flagged, Medium from 8, High from 25;
