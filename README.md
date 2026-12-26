@@ -4,9 +4,10 @@ A machine-learning intrusion detection system that fuses three unsupervised anom
 Isolation Forest, Autoencoder, and Gaussian Mixture Model (GMM) — into a single weighted-ensemble
 risk score, streamed to a live dashboard over WebSocket. Built on the CICIoT2023 dataset.
 
-This is a Sem 1 baseline: replay of held-out dataset rows over a live pipeline, **not** live
-network packet capture. See `docs/DECISIONS.md` #3 for why, and never describe it otherwise in
-the report or viva.
+The validated Sem 1 baseline replays held-out dataset rows through the scoring pipeline. An
+optional admin-only workflow can capture traffic inside the fixed isolated lab, but that path is
+not validated for real-network accuracy and is not a general-purpose network monitor. See
+`docs/DECISIONS.md` #3 and `docs/RUN_LIVE.md`.
 
 ## Team
 
@@ -100,7 +101,7 @@ will tell you exactly which file is bad — rerun `preprocessing.py` rather than
 - **Still open:**
   - `MEDIUM_HIGH_THRESHOLD` and `MODEL_WEIGHTS` are still placeholders, not yet calibrated from
     data — see `docs/DECISIONS.md` #12's "next steps" for what that needs.
-  - Frontend (`frontend/`) — not started.
+  - Frontend (`frontend/dashboard.html`) — overview, event-stream, and admin-only isolated-lab workspaces; live/replay summaries are labeled separately, with event search, filters, CSV export, pause/resume, and persisted theme.
   - `backend/model_runtime.py` — exists and loads/scores the real trained models, but hasn't been
     independently reviewed alongside the rest of the backend wiring.
 
@@ -119,6 +120,6 @@ See `docs/ARCHITECTURE.md` section 5 for the full annotated tree. Quick orientat
 ## A note on scope
 
 This is explicitly a **Sem 1 baseline**. Concept drift/retraining, SHAP-based explainability,
-live packet capture, and cross-dataset validation are all Future Scope, not required for this
-milestone — see the project synopsis and `docs/ARCHITECTURE.md` section 1 for what's actually in
-scope right now.
+validated detection on live or cross-dataset traffic, and broader network capture are future
+scope, not required for this milestone. The optional isolated-lab capture demonstrates the
+pipeline only; see `docs/RUN_LIVE.md` and `docs/ARCHITECTURE.md` section 1.

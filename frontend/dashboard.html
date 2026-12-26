@@ -37,12 +37,7 @@
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   }
 
-  /* Deliberately dark-by-default regardless of the viewer's OS/browser
-     preference -- a SOC-style monitoring console reads as an operator
-     instrument, not a document, and that reading depends on staying
-     dark consistently rather than flipping with the viewer's system
-     setting. Light is available but opt-in only, via ?theme=light
-     (see the App component), never automatic. */
+  /* Dark is the default; light is an explicit user choice or ?theme=light. */
   :root[data-theme="light"] {
     --bg: #F2F2F3;
     --panel: #FFFFFF;
@@ -172,7 +167,7 @@
   .signout-link { color: var(--text-faint); text-decoration: underline; cursor: pointer; font-family: var(--font-ui); font-size: 12px; }
   .signout-link:hover { color: var(--text); }
 
-  .sim-banner { margin: 14px 24px 0; padding: 8px 14px; background: var(--panel-raised); border: 1px solid var(--hairline); border-left: 3px solid var(--accent); border-radius: var(--radius); font-size: 12.5px; color: var(--text-muted); }
+  .sim-banner { margin: 14px 24px 0; padding: 8px 14px; background: var(--panel-raised); border: 1px solid var(--hairline); border-radius: var(--radius); font-size: 12.5px; color: var(--text-muted); }
   .sim-banner code { font-family: var(--font-mono); color: var(--text); background: var(--bg); padding: 1px 5px; border-radius: 3px; }
 
   /* ---- Stats strip ---- */
@@ -241,7 +236,7 @@
   .model-name { color: var(--text-muted); }
   .model-value { font-family: var(--font-mono); color: var(--text); }
   .bar-track { height: 6px; background: var(--panel-raised); border-radius: 3px; overflow: hidden; }
-  .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 300ms ease-out; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); }
 
   .trend-body { padding: 12px 12px 14px; }
 
@@ -285,8 +280,340 @@
     .illustration-svg circle.node-alert, .illustration-svg .edge-active, .illustration-svg .sweep-wedge { animation: none; }
   }
 .mode-banner { background: #3a2f12; color: #ffd98a; border-bottom: 1px solid #6b5420; padding: 8px 18px; font-size: 13px; }
-  .feed-row.src-live { border-left: 3px solid #4ea1ff; }
-  .feed-row.src-pcap { border-left: 3px solid #b48cff; }
+  .feed-row.src-live { background: rgba(78, 161, 255, 0.035); }
+  .feed-row.src-pcap { background: rgba(180, 140, 255, 0.035); }
+
+/* ---- Monitoring workspace ---- */
+:root {
+  --bg: #101418;
+  --bg-glow: radial-gradient(ellipse 900px 460px at 50% -18%, rgba(39, 112, 111, 0.15), transparent);
+  --panel: #171d22;
+  --panel-raised: #20282e;
+  --hairline: #2c373e;
+  --text: #edf3f4;
+  --text-muted: #a0afb4;
+  --text-faint: #75868c;
+  --accent: #5ad6c4;
+  --accent-dim: rgba(90, 214, 196, 0.12);
+  --low: #56c891;
+  --low-dim: rgba(86, 200, 145, 0.12);
+  --medium: #e8b45e;
+  --medium-dim: rgba(232, 180, 94, 0.12);
+  --high: #f07178;
+  --high-dim: rgba(240, 113, 120, 0.12);
+}
+:root[data-theme="light"] {
+  --bg: #f1f5f5;
+  --bg-glow: radial-gradient(ellipse 900px 460px at 50% -18%, rgba(39, 112, 111, 0.09), transparent);
+  --panel: #fff;
+  --panel-raised: #f4f7f7;
+  --hairline: #d8e1e2;
+  --text: #192426;
+  --text-muted: #526468;
+  --text-faint: #748488;
+  --accent: #087f77;
+  --accent-dim: rgba(8, 127, 119, 0.10);
+  --low: #168253;
+  --low-dim: rgba(22, 130, 83, 0.10);
+  --medium: #98600a;
+  --medium-dim: rgba(152, 96, 10, 0.10);
+  --high: #b83842;
+  --high-dim: rgba(184, 56, 66, 0.10);
+  color-scheme: light;
+}
+:root:not([data-theme="light"]) { color-scheme: dark; }
+html, body { background: var(--bg); }
+.app { max-width: 1440px; }
+.topbar { align-items: center; padding: 18px 28px; }
+.topbar-mark {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--accent-dim); color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-size: 12px; letter-spacing: .04em;
+}
+.topbar h1 { font-size: 20px; letter-spacing: -.025em; }
+.topbar .subtitle { margin-top: 4px; }
+.topbar-right { align-items: center; flex-wrap: wrap; }
+.mode-badge, .role-badge { padding: 6px 10px; border-radius: 5px; }
+.role-badge.admin { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--hairline)); }
+.signout-link {
+  padding: 6px 4px; border: 0; background: transparent; cursor: pointer;
+  font: 12px var(--font-ui);
+}
+.theme-toggle {
+  min-height: 34px; padding: 6px 10px; border: 1px solid var(--hairline);
+  border-radius: 5px; background: var(--panel); color: var(--text-muted);
+  font: 500 12px var(--font-ui); cursor: pointer;
+}
+.theme-toggle:hover, .theme-toggle:focus-visible { border-color: var(--accent); color: var(--text); }
+.theme-toggle:focus-visible, .signout-link:focus-visible, .btn:focus-visible,
+.feed-controls input:focus-visible, .feed-controls select:focus-visible,
+.feed-action:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.sim-banner, .mode-banner { margin: 12px 28px 0; border-radius: 5px; }
+.mode-banner { background: var(--medium-dim); color: var(--medium); border: 1px solid var(--hairline); }
+.stats-strip { margin: 18px 28px 0; border-radius: 7px; }
+.stat-tile { padding: 13px 16px; }
+.stat-tile .stat-label { letter-spacing: .07em; }
+.stat-tile .stat-value { font-size: 20px; }
+.grid { padding: 18px 28px 28px; gap: 18px; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); }
+.feed-col, .sidebar { min-width: 0; }
+.feed-panel { min-width: 0; }
+.feed-panel .panel-head { align-items: flex-start; gap: 12px; }
+.feed-heading { display: flex; flex-direction: column; gap: 4px; }
+.feed-heading h2 { color: var(--text); font-size: 14px; }
+.feed-heading .count { font-size: 11px; }
+.feed-controls { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+.feed-controls input, .feed-controls select {
+  min-height: 34px; padding: 6px 9px; border: 1px solid var(--hairline);
+  border-radius: 5px; background: var(--panel-raised); color: var(--text);
+  font: 12px var(--font-ui);
+}
+.feed-controls input { width: min(190px, 28vw); }
+.feed-controls input::placeholder { color: var(--text-faint); }
+.feed-controls select { min-width: 105px; }
+.feed-actions { display: flex; gap: 6px; }
+.feed-action {
+  min-height: 34px; padding: 6px 9px; border: 1px solid var(--hairline);
+  border-radius: 5px; background: transparent; color: var(--text-muted);
+  font: 500 12px var(--font-ui); cursor: pointer; white-space: nowrap;
+}
+.feed-action:hover:not(:disabled) { border-color: var(--accent); color: var(--text); }
+.feed-action:disabled { opacity: .45; cursor: not-allowed; }
+.feed-column-head, .feed-row {
+  display: grid; grid-template-columns: 64px 78px 56px minmax(90px, 1fr) 62px 72px;
+  gap: 10px; align-items: center;
+}
+.feed-column-head {
+  min-width: 530px; padding: 9px 16px; color: var(--text-faint);
+  border-bottom: 1px solid var(--hairline); font-size: 10px;
+  text-transform: uppercase; letter-spacing: .07em;
+}
+.feed { max-height: 540px; overflow: auto; }
+.feed-row {
+  min-width: 530px; padding: 10px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--hairline) 72%, transparent);
+  font-size: 11.5px; animation: none;
+}
+.feed-row:hover { background: color-mix(in srgb, var(--accent-dim) 48%, transparent); }
+.feed-row.src-live { border-left: 0; background: rgba(78, 161, 255, 0.035); }
+.feed-row.src-pcap { border-left: 0; background: rgba(180, 140, 255, 0.035); }
+.feed-row .event-time { color: var(--text-faint); font-size: 10px; }
+.feed-row .flow-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-row .score { text-align: right; }
+.feed-row .pill { justify-self: end; min-width: 63px; text-align: center; }
+.feed-empty { padding: 34px 16px; line-height: 1.7; }
+.feed-empty strong { color: var(--text-muted); font-weight: 500; }
+.feed-empty span { display: block; font-size: 12px; color: var(--text-faint); }
+.panel, .stats-strip { border-color: var(--hairline); }
+.panel { border-radius: 7px; }
+.panel-head { min-height: 42px; }
+.alerts-panel .panel-head { background: var(--high-dim); }
+.alert-row { min-height: 38px; }
+.sidebar .panel-head h2 { color: var(--text); }
+.gauge-body { padding: 24px 18px 18px; }
+.gauge-score { font-size: 48px; letter-spacing: -.045em; }
+.bar-track, .dist-track { background: var(--panel-raised); }
+.bar-fill { background: var(--accent); }
+.footer { margin: 0 28px; padding: 14px 0 20px; }
+.footer-note { max-width: 70ch; text-align: right; line-height: 1.5; }
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+  .sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (max-width: 680px) {
+  .topbar { padding: 15px 16px; align-items: flex-start; }
+  .topbar-right { justify-content: flex-start; gap: 7px; }
+  .topbar .subtitle { max-width: 34ch; line-height: 1.45; }
+  .stats-strip { margin: 14px 16px 0; }
+  .grid { padding: 14px 16px 20px; }
+  .feed-panel .panel-head { flex-direction: column; }
+  .feed-controls { justify-content: flex-start; width: 100%; }
+  .feed-controls input { flex: 1; width: auto; min-width: 140px; }
+  .feed-controls select { flex: 1; }
+  .feed-actions { width: 100%; }
+  .feed-action { flex: 1; }
+  .sidebar { grid-template-columns: 1fr; }
+  .sim-banner, .mode-banner { margin-left: 16px; margin-right: 16px; }
+  .footer { margin: 0 16px; flex-direction: column; }
+  .footer-note { text-align: left; }
+}
+@media (max-width: 420px) {
+  .topbar-mark { width: 32px; height: 32px; }
+  .topbar h1 { font-size: 17px; }
+  .mode-badge, .role-badge { font-size: 11px; }
+  .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-tile { padding: 11px 12px; }
+}
+.workspace-shell {
+  display: grid; grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh; max-width: none; margin: 0 auto;
+}
+.side-rail {
+  position: sticky; top: 0; display: flex; flex-direction: column; gap: 24px;
+  height: 100vh; padding: 22px 14px 16px; background: var(--panel);
+  border-right: 1px solid var(--hairline);
+}
+.rail-brand { display: flex; align-items: center; gap: 11px; padding: 0 7px; }
+.rail-brand .topbar-mark { flex: 0 0 38px; }
+.rail-brand-name { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.rail-brand-caption { margin-top: 3px; color: var(--text-faint); font-size: 11px; }
+.workspace-nav { display: grid; gap: 5px; }
+.workspace-nav button {
+  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px;
+  padding: 8px 10px; border: 1px solid transparent; border-radius: 5px;
+  color: var(--text-muted); background: transparent; text-align: left;
+  font: 500 13px var(--font-ui); cursor: pointer;
+}
+.workspace-nav button:hover { color: var(--text); background: var(--panel-raised); }
+.workspace-nav button[aria-current="page"] {
+  color: var(--accent); background: var(--accent-dim); border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.nav-mark { display: grid; place-items: center; width: 20px; font: 500 12px var(--font-mono); }
+.rail-spacer { flex: 1; }
+.rail-connection { display: flex; align-items: center; gap: 8px; padding: 10px 9px; border-top: 1px solid var(--hairline); color: var(--text-muted); font-size: 12px; }
+.rail-account { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px; background: var(--panel-raised); border-radius: 5px; }
+.rail-account-copy { min-width: 0; }
+.rail-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font-size: 11px; }
+.rail-account-role { margin-top: 3px; color: var(--text-faint); font-size: 10px; text-transform: capitalize; }
+.workspace-main { min-width: 0; }
+.workspace-header {
+  display: flex; justify-content: space-between; align-items: center; gap: 18px;
+  min-height: 94px; padding: 18px 30px; border-bottom: 1px solid var(--hairline);
+}
+.workspace-heading { min-width: 0; }
+.workspace-heading h1 { margin: 0; font-size: 21px; letter-spacing: -.025em; }
+.workspace-heading p { max-width: 70ch; margin: 5px 0 0; color: var(--text-muted); font-size: 12.5px; line-height: 1.45; }
+.workspace-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.workspace-content { width: min(100%, 1600px); margin: 0 auto; padding: 22px 30px 30px; }
+.workspace-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 30px 22px; border-top: 1px solid var(--hairline); color: var(--text-faint); font-size: 11px; }
+.source-callout, .connection-callout, .data-warning {
+  display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px;
+  padding: 11px 14px; border: 1px solid var(--hairline); border-radius: 6px;
+  background: var(--panel); color: var(--text-muted); font-size: 12px; line-height: 1.5;
+}
+.source-callout { background: var(--medium-dim); color: var(--medium); }
+.connection-callout { background: var(--panel-raised); }
+.data-warning { border-color: color-mix(in srgb, var(--high) 35%, var(--hairline)); background: var(--high-dim); color: var(--text); }
+.source-callout strong, .connection-callout strong { color: var(--text); }
+.overview-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .9fr); gap: 16px; align-items: start; }
+.overview-primary, .overview-aside, .event-workspace { display: grid; gap: 16px; min-width: 0; }
+.overview-aside { grid-template-columns: 1fr; }
+.recent-list { display: grid; }
+.recent-row { display: grid; grid-template-columns: 68px minmax(0, 1fr) 72px 66px; gap: 10px; align-items: center; padding: 10px 15px; border-top: 1px solid var(--hairline); font: 11px var(--font-mono); }
+.recent-row .recent-time { color: var(--text-faint); }
+.recent-row .recent-category { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
+.recent-row .recent-score { text-align: right; }
+.recent-row .pill { justify-self: end; min-width: 60px; text-align: center; }
+.panel-head .text-button {
+  border: 0; padding: 4px 0; color: var(--accent); background: transparent;
+  font: 500 11px var(--font-ui); cursor: pointer;
+}
+.panel-head .text-button:hover { text-decoration: underline; }
+.gauge-explainer { max-width: 34ch; margin: 13px auto 0; color: var(--text-faint); font-size: 11px; line-height: 1.45; }
+.distribution-note { color: var(--text-muted); font-size: 12px; line-height: 1.55; }
+.workspace-content .stats-strip { margin: 0 0 16px; }
+.workspace-content .grid { padding: 0; }
+.event-workspace .alerts-panel { margin-bottom: 0; }
+.feed-panel .feed { max-height: min(58vh, 720px); }
+.lab-workspace { display: grid; gap: 16px; }
+.lab-intro { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+.lab-intro p { max-width: 68ch; margin: 6px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.55; }
+.lab-state-tag { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; padding: 7px 10px; border: 1px solid var(--hairline); border-radius: 5px; background: var(--panel); color: var(--text-muted); font-size: 11px; }
+.lab-state-tag.ready { color: var(--low); }
+.lab-state-tag.waiting { color: var(--medium); }
+.lab-status-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lab-status { min-height: 84px; padding: 14px; border: 1px solid var(--hairline); border-radius: 6px; background: var(--panel); }
+.lab-status-label { color: var(--text-faint); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.lab-status-value { margin-top: 8px; color: var(--text); font-size: 16px; font-weight: 600; }
+.lab-status-value.ready { color: var(--low); }
+.lab-status-value.waiting { color: var(--medium); }
+.lab-body-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr); gap: 16px; align-items: stretch; }
+.lab-panel { min-width: 0; padding: 18px; border: 1px solid var(--hairline); border-radius: 7px; background: var(--panel); }
+.lab-panel h2 { margin: 0; color: var(--text); font-size: 14px; }
+.lab-panel > p { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.lab-topology { display: grid; grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr); align-items: center; gap: 9px; margin-top: 22px; }
+.lab-node { min-width: 0; padding: 14px 12px; border: 1px solid var(--hairline); border-radius: 5px; background: var(--panel-raised); }
+.lab-node-name { color: var(--text); font-size: 12px; font-weight: 600; }
+.lab-node-role { margin-top: 4px; color: var(--text-muted); font-size: 11px; }
+.lab-node-address { margin-top: 10px; color: var(--accent); font: 11px var(--font-mono); }
+.lab-link { position: relative; height: 1px; background: var(--accent); }
+.lab-link::after { position: absolute; top: -3px; right: 0; width: 7px; height: 7px; border-top: 1px solid var(--accent); border-right: 1px solid var(--accent); content: ""; transform: rotate(45deg); }
+.lab-safety { margin-top: 14px; color: var(--text-muted); font-size: 11px; line-height: 1.55; }
+.lab-controls { display: grid; gap: 12px; margin-top: 18px; }
+.lab-control-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--hairline); }
+.lab-control-copy { min-width: 0; }
+.lab-control-title { color: var(--text); font-size: 12px; font-weight: 500; }
+.lab-control-hint { margin-top: 4px; color: var(--text-faint); font-size: 11px; line-height: 1.4; }
+.lab-button {
+  flex: 0 0 auto; min-height: 36px; padding: 7px 11px; border: 1px solid var(--hairline);
+  border-radius: 5px; background: var(--panel-raised); color: var(--text);
+  font: 500 12px var(--font-ui); cursor: pointer;
+}
+.lab-button.primary { border-color: var(--accent); background: var(--accent); color: #10211f; }
+.lab-button.danger { border-color: color-mix(in srgb, var(--high) 50%, var(--hairline)); color: var(--high); }
+.lab-button:hover:not(:disabled) { filter: brightness(1.08); }
+.lab-button:disabled { cursor: not-allowed; opacity: .5; }
+.lab-setup {
+  padding: 16px 18px; border: 1px solid color-mix(in srgb, var(--medium) 40%, var(--hairline));
+  border-radius: 6px; background: var(--medium-dim); color: var(--text); font-size: 12px; line-height: 1.55;
+}
+.lab-setup h2 { margin: 0 0 6px; font-size: 14px; }
+.lab-setup ol { display: grid; gap: 7px; margin: 10px 0 0; padding-left: 19px; }
+.lab-setup code, .lab-traffic code { padding: 3px 6px; border-radius: 3px; background: var(--bg); color: var(--accent); font: 11px var(--font-mono); }
+.lab-setup-note { margin-top: 8px; color: var(--text-muted); font-size: 11px; }
+.lab-error { padding: 11px 13px; border: 1px solid color-mix(in srgb, var(--high) 45%, var(--hairline)); border-radius: 5px; background: var(--high-dim); color: var(--text); font-size: 12px; line-height: 1.5; }
+.lab-traffic { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: 6px; background: var(--panel); }
+.lab-traffic h2 { margin: 0; font-size: 13px; }
+.lab-traffic p { margin: 4px 0 0; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
+.connection-callout code { color: var(--accent); font-family: var(--font-mono); }
+.workspace-footer .footer-note { margin-left: auto; text-align: right; }
+@media (max-width: 1100px) {
+  .workspace-shell { grid-template-columns: 210px minmax(0, 1fr); }
+  .workspace-content { padding-right: 20px; padding-left: 20px; }
+  .workspace-header { padding-right: 20px; padding-left: 20px; }
+  .overview-grid { grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); }
+}
+@media (max-width: 820px) {
+  .workspace-shell { display: block; }
+  .side-rail {
+    position: sticky; z-index: 5; top: 0; height: auto; gap: 0; padding: 10px 14px;
+    border-right: 0; border-bottom: 1px solid var(--hairline);
+  }
+  .rail-brand { padding: 0 3px 9px; }
+  .rail-brand .topbar-mark { width: 30px; height: 30px; flex-basis: 30px; }
+  .rail-brand-caption, .rail-spacer, .rail-connection, .rail-account { display: none; }
+  .rail-brand-name { font-size: 13px; }
+  .workspace-nav { display: flex; gap: 5px; overflow-x: auto; }
+  .workspace-nav button { width: auto; min-height: 36px; flex: 0 0 auto; padding: 6px 10px; font-size: 12px; }
+  .workspace-header { min-height: 82px; }
+  .overview-grid { grid-template-columns: 1fr; }
+  .overview-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-body-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .workspace-header { align-items: flex-start; flex-direction: column; gap: 12px; padding: 16px; }
+  .workspace-heading h1 { font-size: 19px; }
+  .workspace-actions { justify-content: flex-start; }
+  .workspace-content { padding: 14px 12px 20px; }
+  .workspace-content .stats-strip { margin-bottom: 12px; }
+  .overview-primary, .overview-aside, .event-workspace { gap: 12px; }
+  .overview-aside { grid-template-columns: 1fr; }
+  .lab-status-grid { grid-template-columns: 1fr; gap: 7px; }
+  .lab-status { min-height: 68px; }
+  .lab-intro, .lab-traffic { flex-direction: column; align-items: flex-start; }
+  .lab-topology { grid-template-columns: 1fr; }
+  .lab-link { width: 1px; height: 20px; margin: 0 auto; }
+  .lab-link::after { top: auto; right: -3px; bottom: 0; transform: rotate(135deg); }
+  .lab-control-row { align-items: flex-start; flex-direction: column; }
+  .lab-button { width: 100%; }
+  .recent-row { grid-template-columns: 56px minmax(0, 1fr) 58px; gap: 7px; padding: 9px 11px; }
+  .recent-row .recent-category { grid-column: 2 / 3; grid-row: 2; }
+  .recent-row .pill { grid-column: 3 / 4; grid-row: 1 / span 2; }
+  .workspace-footer { align-items: flex-start; flex-direction: column; padding: 12px 16px; }
+  .workspace-footer .footer-note { margin-left: 0; text-align: left; }
+}
 </style>
 </head>
 <body>
@@ -306,9 +633,13 @@ const AUTH_STORAGE_KEY = "idsDashboardAuth";
 //   ?ws=ws://host:8000/ws   ?api=http://host:8000   ?client_id=YOUR_GOOGLE_CLIENT_ID
 function getConfig() {
   const p = new URLSearchParams(window.location.search);
+  const secure = window.location.protocol === "https:";
+  const apiProtocol = secure ? "https:" : "http:";
+  const wsProtocol = secure ? "wss:" : "ws:";
+  const backendHost = `${window.location.hostname || "localhost"}:8000`;
   return {
-    wsUrl: p.get("ws") || "ws://localhost:8000/ws",
-    apiBase: p.get("api") || "http://localhost:8000",
+    wsUrl: p.get("ws") || `${wsProtocol}//${backendHost}/ws`,
+    apiBase: p.get("api") || `${apiProtocol}//${backendHost}`,
     googleClientId: p.get("client_id") || "", // empty = Google button won't be offered
   };
 }
@@ -327,11 +658,9 @@ function classify(score) {
   return "Low";
 }
 
-// ---- Simulated feed (used when no real backend is reachable) -----------
-// Shaped like the real distribution from docs/DECISIONS.md #12, and
-// respects the signed-in role's field visibility the same way the real
-// backend's websocket_manager.py does -- so preview mode still honestly
-// demonstrates the access-control feature, not just the visuals.
+// ---- Explicit preview-only synthetic feed ------------------------------
+// Backend outages never fall back to these illustrative events. Preview mode
+// is local-only and does not authorize any server-side operation.
 const SIM_CATEGORIES = [
   ["BenignTraffic", 0.02, 0.10], ["DDoS-UDP_Flood", 0.05, 0.30],
   ["DDoS-TCP_Flood", 0.05, 0.35], ["DDoS-SYN_Flood", 0.10, 0.40],
@@ -350,6 +679,7 @@ function simulateEvent(i, role) {
     timestamp: Date.now() / 1000,
     risk_level: classify(final_score),
     final_score,
+    source: "simulated",
   };
   if (role !== "admin") return base; // mirrors USER_VISIBLE_FIELDS server-side
   return {
@@ -423,61 +753,91 @@ const signInWithGoogleCredential = useCallback(async (credential) => {
 function useRiskFeed(wsUrl, authState, onSessionInvalid) {
   const [status, setStatus] = useState("connecting");
   const [events, setEvents] = useState([]);
-  const simTimer = useRef(null);
   const simCounter = useRef(0);
   const retryTimer = useRef(null);
+  const [feedError, setFeedError] = useState("");
 
   const pushEvent = useCallback((event) => {
-    setEvents((prev) => [event, ...prev].slice(0, MAX_FEED_ROWS));
+    setEvents((prev) => {
+      const previousSource = prev[0]?.source || "replay";
+      return [event, ...(prev.length && previousSource !== event.source ? [] : prev)].slice(0, MAX_FEED_ROWS);
+    });
   }, []);
+  const clearEvents = useCallback(() => setEvents([]), []);
 
   useEffect(() => {
     setEvents([]);
-    if (!authState) return;
+    setFeedError("");
+    if (!authState) {
+      setStatus("offline");
+      return;
+    }
 
     let socket, cancelled = false;
     const role = authState.role;
 
-    function startSimulation() {
+    if (authState.mode === "preview") {
       setStatus("simulated");
-      if (simTimer.current) return;
-      simTimer.current = setInterval(() => pushEvent(simulateEvent(simCounter.current++, role)), 1300);
-    }
-    function stopSimulation() {
-      if (simTimer.current) { clearInterval(simTimer.current); simTimer.current = null; }
-    }
-
-    // Preview mode never touches a real backend at all.
-    if (authState.mode === "preview" || !authState.token) {
-      startSimulation();
-      return () => stopSimulation();
+      const timer = setInterval(() => pushEvent(simulateEvent(simCounter.current++, role)), 1300);
+      return () => clearInterval(timer);
     }
 
     function connect() {
-      setStatus((s) => (s === "simulated" ? s : "connecting"));
+      if (cancelled) return;
+      setStatus("connecting");
+      if (!authState.token) {
+        setStatus("offline");
+        setFeedError("This session has no server token. Sign in again to reconnect.");
+        return;
+      }
       try {
         socket = new WebSocket(`${wsUrl}?token=${encodeURIComponent(authState.token)}`);
-      } catch (e) { scheduleFallback(); return; }
+      } catch (e) { scheduleReconnect(); return; }
 
-      socket.onopen = () => { if (cancelled) return; stopSimulation(); setStatus("live"); };
+      socket.onopen = () => {
+        if (cancelled) return;
+        setFeedError("");
+        setStatus("live");
+      };
       socket.onmessage = (msg) => {
-        try { pushEvent(JSON.parse(msg.data)); } catch (e) {}
+        try {
+          const event = JSON.parse(msg.data);
+          const validRisk = ["Low", "Medium", "High"].includes(event?.risk_level);
+          const validSource = [undefined, "replay", "live", "pcap"].includes(event?.source);
+          const breakdown = event?.model_breakdown;
+          const validBreakdown = breakdown === undefined || breakdown === null
+            || (typeof breakdown === "object" && !Array.isArray(breakdown)
+              && Object.values(breakdown).every((value) => Number.isFinite(value) && value >= 0 && value <= 1));
+          if (typeof event?.flow_id !== "string"
+            || !Number.isFinite(event.timestamp)
+            || !Number.isFinite(event.final_score)
+            || event.final_score < 0 || event.final_score > 1
+            || !validRisk || !validSource || !validBreakdown
+            || (event.protocol !== undefined && event.protocol !== null && typeof event.protocol !== "string")
+            || (event.attack_category !== undefined && event.attack_category !== null && typeof event.attack_category !== "string")) {
+            setFeedError("The server sent an invalid risk event; that event was ignored.");
+            return;
+          }
+          setFeedError("");
+          pushEvent({ ...event, source: event.source || "replay" });
+        } catch (e) {
+          setFeedError("The server sent malformed event data; that event was ignored.");
+        }
       };
       socket.onclose = (evt) => {
         if (cancelled) return;
         if (evt.code === 4401) { onSessionInvalid(); return; } // rejected token -- do NOT fall back silently
-        scheduleFallback();
+        scheduleReconnect();
       };
       socket.onerror = () => { socket.close(); };
     }
 
-    function scheduleFallback() {
+    function scheduleReconnect() {
       setStatus("offline");
       if (retryTimer.current) return;
       retryTimer.current = setTimeout(() => {
         retryTimer.current = null;
         if (cancelled) return;
-        startSimulation();
         connect();
       }, 3000);
     }
@@ -486,12 +846,87 @@ function useRiskFeed(wsUrl, authState, onSessionInvalid) {
     return () => {
       cancelled = true;
       if (socket) socket.close();
-      stopSimulation();
       if (retryTimer.current) clearTimeout(retryTimer.current);
+      retryTimer.current = null;
     };
   }, [wsUrl, authState, pushEvent, onSessionInvalid]);
 
-  return { status, events };
+  return { status, events, clearEvents, feedError };
+}
+
+function useLabControl(apiBase, auth, enabled, onSessionInvalid) {
+  const [labState, setLabState] = useState({
+    helper_installed: false,
+    privileges_ready: false,
+    lab_up: false,
+    capture_running: false,
+    engine_mode: "unknown",
+    message: "Checking the isolated-lab controls…",
+    loading: true,
+  });
+  const [busyAction, setBusyAction] = useState("");
+  const [error, setError] = useState("");
+  const refreshInProgress = useRef(false);
+
+  const request = useCallback(async (path, method = "GET") => {
+    const response = await fetch(`${apiBase}/api/admin/lab${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${auth.token}` },
+    });
+    const text = await response.text();
+    if (response.status === 401) {
+      onSessionInvalid();
+      throw new Error("Your admin session expired. Sign in again.");
+    }
+    let body;
+    try { body = JSON.parse(text); }
+    catch (e) { throw new Error("The lab service returned an invalid response."); }
+    if (!response.ok) throw new Error(body?.detail || `Lab request failed (${response.status}).`);
+    if (!body || typeof body !== "object" || Array.isArray(body)
+      || ["helper_installed", "privileges_ready", "lab_up", "capture_running"].some((key) => typeof body[key] !== "boolean")
+      || typeof body.engine_mode !== "string") {
+      throw new Error("The lab service returned an incomplete status response.");
+    }
+    return body;
+  }, [apiBase, auth.token, onSessionInvalid]);
+
+  const refresh = useCallback(async () => {
+    if (!enabled || refreshInProgress.current) return;
+    refreshInProgress.current = true;
+    try {
+      const next = await request("/status");
+      setLabState({ ...next, loading: false });
+      setError("");
+    } catch (e) {
+      setLabState((current) => ({ ...current, loading: false, message: e.message }));
+      setError(e.message);
+    } finally {
+      refreshInProgress.current = false;
+    }
+  }, [enabled, request]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    refresh();
+    const timer = setInterval(refresh, 4000);
+    return () => clearInterval(timer);
+  }, [enabled, refresh]);
+
+  const act = useCallback(async (action) => {
+    setBusyAction(action);
+    setError("");
+    try {
+      const next = await request(action, "POST");
+      setLabState(next);
+      await refresh();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusyAction("");
+    }
+  }, [refresh, request]);
+
+  return { labState, busyAction, error, act, refresh };
 }
 
 // ---- Google Identity Services loader --------------------------------------
@@ -654,7 +1089,7 @@ function GateScreen({ config, authHook }) {
   async function tryDevSignIn(email) {
     setBusy(true); setError("");
     try { await authHook.signInDev(email); }
-    catch (e) { authHook.signInPreview(email.includes("admin") ? "admin" : "user"); }
+    catch (e) { setError(e.message || "Development sign-in is unavailable. Choose an explicit preview account instead."); }
     finally { setBusy(false); }
   }
 
@@ -709,20 +1144,23 @@ function GateScreen({ config, authHook }) {
   );
 }
 
-function RiskGauge({ current }) {
+function RiskGauge({ current, status }) {
   const level = current ? current.risk_level : null;
   const score = current ? current.final_score : null;
+  const isSummary = current && current.source !== "replay" && current.source !== "simulated";
+  const stale = Boolean(current) && status !== "live" && status !== "simulated";
   return (
     <div className="panel">
-      <div className="panel-head"><h2>Current risk</h2></div>
+      <div className="panel-head"><h2>{isSummary ? (stale ? "Last alert share" : "Recent alert share") : (stale ? "Last known risk score" : "Current risk score")}</h2></div>
       <div className="gauge-body">
         <div className="gauge-score" style={{ color: level ? RISK_COLOR[level] : "var(--text-faint)" }}>
-          {score !== null ? score.toFixed(3) : "—"}
+          {score !== null ? (isSummary ? `${(score * 100).toFixed(1)}%` : score.toFixed(3)) : "—"}
         </div>
         <div className="gauge-level" style={{ color: level ? RISK_COLOR[level] : "var(--text-faint)" }}>
           {level || "Waiting for first flow"}
         </div>
-        <div className="gauge-meta"><span>flow</span><span>{current ? current.flow_id : "—"}</span></div>
+        <div className="gauge-meta"><span>{stale ? "last seen" : isSummary ? "summary" : "flow"}</span><span>{current ? (stale ? new Date(current.timestamp * 1000).toLocaleTimeString() : current.flow_id) : "—"}</span></div>
+        {isSummary && <div className="gauge-explainer">Flagged windows in the latest rolling 50-window sample</div>}
       </div>
     </div>
   );
@@ -739,9 +1177,10 @@ function ModelBreakdown({ current, role }) {
   }
   const models = [["isolation_forest", "Isolation Forest"], ["autoencoder", "Autoencoder"], ["gmm", "GMM"]];
   const breakdown = (current && current.model_breakdown) || {};
+  const isSummary = current && current.source !== "replay" && current.source !== "simulated";
   return (
     <div className="panel">
-      <div className="panel-head"><h2>Model breakdown</h2></div>
+      <div className="panel-head"><h2>{isSummary ? "Model flag share" : "Model scores"}</h2></div>
       <div className="breakdown-body">
         {models.map(([key, label]) => {
           const value = breakdown[key];
@@ -749,7 +1188,7 @@ function ModelBreakdown({ current, role }) {
             <div className="model-row" key={key}>
               <div className="model-row-top">
                 <span className="model-name">{label}</span>
-                <span className="model-value">{value !== undefined ? value.toFixed(3) : "—"}</span>
+                <span className="model-value">{value !== undefined ? (isSummary ? `${(value * 100).toFixed(1)}%` : value.toFixed(3)) : "—"}</span>
               </div>
               <div className="bar-track"><div className="bar-fill" style={{ width: `${(value || 0) * 100}%` }} /></div>
             </div>
@@ -763,16 +1202,24 @@ function ModelBreakdown({ current, role }) {
 function TrendChart({ events }) {
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
+  const isSummary = events[0] && events[0].source !== "replay" && events[0].source !== "simulated";
 
   useEffect(() => {
     if (!canvasRef.current) return;
     chartRef.current = new Chart(canvasRef.current.getContext("2d"), {
       type: "line",
-      data: { labels: [], datasets: [{ data: [], borderColor: "#C7C8CC", borderWidth: 1.5, pointRadius: 0, tension: 0.25, fill: true, backgroundColor: "rgba(199,200,204,0.10)" }] },
+      data: { labels: [], datasets: [{ data: [], borderColor: "#55C6B2", borderWidth: 1.7, pointRadius: 0, pointHoverRadius: 3, tension: 0.25, fill: true, backgroundColor: "rgba(85,198,178,0.10)" }] },
       options: {
         animation: false, responsive: true, maintainAspectRatio: false,
-        scales: { x: { display: false }, y: { min: 0, max: 1, grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#6B6C72", font: { family: "IBM Plex Mono", size: 10 }, stepSize: 0.5 } } },
-        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        interaction: { intersect: false, mode: "index" },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: "#6B6C72", font: { family: "IBM Plex Mono", size: 9 }, maxTicksLimit: 4, maxRotation: 0 } },
+          y: { min: 0, max: 1, grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#6B6C72", font: { family: "IBM Plex Mono", size: 10 }, stepSize: 0.5 } },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (context) => `Score: ${Number(context.parsed.y).toFixed(3)}` } },
+        },
       },
     });
     return () => chartRef.current && chartRef.current.destroy();
@@ -781,14 +1228,19 @@ function TrendChart({ events }) {
   useEffect(() => {
     if (!chartRef.current) return;
     const recent = events.slice(0, MAX_TREND_POINTS).slice().reverse();
-    chartRef.current.data.labels = recent.map((_, i) => i);
+    const isSummary = recent[0] && recent[0].source !== "replay" && recent[0].source !== "simulated";
+    chartRef.current.data.labels = recent.map((event) => new Date(event.timestamp * 1000)
+      .toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }));
     chartRef.current.data.datasets[0].data = recent.map((e) => e.final_score);
+    chartRef.current.options.scales.y.ticks.callback = (value) => isSummary ? `${Math.round(Number(value) * 100)}%` : Number(value).toFixed(1);
+    chartRef.current.options.plugins.tooltip.callbacks.label = (context) =>
+      isSummary ? `Alert share: ${(Number(context.parsed.y) * 100).toFixed(1)}%` : `Ensemble score: ${Number(context.parsed.y).toFixed(3)}`;
     chartRef.current.update("none");
   }, [events]);
 
   return (
     <div className="panel">
-      <div className="panel-head"><h2>Score trend</h2></div>
+      <div className="panel-head"><h2>{isSummary ? "Alert-share trend" : "Ensemble-score trend"}</h2><span className="count">latest readings</span></div>
       <div className="trend-body" style={{ height: 100 }}><canvas ref={canvasRef}></canvas></div>
     </div>
   );
@@ -804,14 +1256,16 @@ function CategoryDistribution({ events, role }) {
     );
   }
   const counts = {};
-  events.forEach((e) => { const c = e.attack_category || "Unknown"; counts[c] = (counts[c] || 0) + 1; });
+  events.filter((e) => e.source === "replay" && e.attack_category).forEach((e) => {
+    counts[e.attack_category] = (counts[e.attack_category] || 0) + 1;
+  });
   const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const max = rows.length ? rows[0][1] : 1;
   return (
     <div className="panel">
-      <div className="panel-head"><h2>Attack category mix</h2><span className="count">session</span></div>
+      <div className="panel-head"><h2>Replay categories</h2><span className="count">recent events</span></div>
       <div className="dist-body">
-        {rows.length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)" }}>No flows yet.</div>}
+        {rows.length === 0 && <div className="distribution-note">Ground-truth labels are available in dataset replay, not from captured packets.</div>}
         {rows.map(([cat, count]) => (
           <div className="dist-row" key={cat}>
             <span className="dist-label">{cat}</span>
@@ -831,9 +1285,9 @@ function ProtocolDistribution({ events }) {
   const max = rows.length ? rows[0][1] : 1;
   return (
     <div className="panel">
-      <div className="panel-head"><h2>Protocol mix</h2><span className="count">session</span></div>
+      <div className="panel-head"><h2>Protocol mix</h2><span className="count">recent events</span></div>
       <div className="dist-body">
-        {rows.length === 0 && <div style={{ fontSize: 12, color: "var(--text-faint)" }}>No flows yet.</div>}
+        {rows.length === 0 && <div className="distribution-note">Protocol readings will appear with the next event.</div>}
         {rows.map(([proto, count]) => (
           <div className="dist-row" key={proto}>
             <span className="dist-label">{proto}</span>
@@ -848,18 +1302,20 @@ function ProtocolDistribution({ events }) {
 
 function AlertsStrip({ events }) {
   const highs = events.filter((e) => e.risk_level === "High").slice(0, MAX_ALERTS);
+  const source = events[0]?.source;
+  const summary = source === "live" || source === "pcap";
   return (
     <div className="panel alerts-panel">
-      <div className="panel-head"><h2>Threat alerts</h2><span className="count">last {MAX_ALERTS}</span></div>
+      <div className="panel-head"><h2>{source === "live" ? "Live alert summaries" : source === "pcap" ? "Recorded alert summaries" : "Threat alerts"}</h2><span className="count">last {MAX_ALERTS}</span></div>
       {highs.length === 0 ? (
-        <div className="alerts-empty">No High-risk flows yet this session.</div>
+        <div className="alerts-empty">{summary ? "No high-risk summaries received in this session." : "No High-risk readings yet this session."}</div>
       ) : (
         highs.map((e) => (
           <div className="alert-row" key={e.flow_id + e.timestamp}>
             <span className="alert-dot"></span>
             <span className="flow-id">{e.flow_id}</span>
-            <span className="cat">{e.attack_category || "unclassified"}</span>
-            <span className="score">{e.final_score.toFixed(3)}</span>
+            <span className="cat">{e.attack_category || (e.source === "live" ? "Live window summary" : e.source === "pcap" ? "Recorded window summary" : "unclassified")}</span>
+            <span className="score">{e.source === "live" || e.source === "pcap" ? `${(e.final_score * 100).toFixed(1)}%` : e.final_score.toFixed(3)}</span>
           </div>
         ))
       )}
@@ -867,118 +1323,452 @@ function AlertsStrip({ events }) {
   );
 }
 
-function Feed({ events }) {
+function Feed({ events, paused, onPauseToggle, onClear }) {
+  const [query, setQuery] = useState("");
+  const [riskFilter, setRiskFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const isSummary = events[0] && events[0].source !== "replay" && events[0].source !== "simulated";
+  const filtered = events.filter((event) => {
+    const category = event.attack_category || "";
+    const source = event.source || "replay";
+    const matchesQuery = [event.flow_id, event.protocol, category, source]
+      .some((value) => String(value || "").toLowerCase().includes(query.trim().toLowerCase()));
+    return matchesQuery
+      && (riskFilter === "all" || event.risk_level === riskFilter)
+      && (sourceFilter === "all" || source === sourceFilter);
+  });
+
   return (
-    <div className="panel">
-      <div className="panel-head"><h2>Live flow feed</h2><span className="count">{events.length} flows</span></div>
+    <div className="panel feed-panel">
+      <div className="panel-head">
+        <div className="feed-heading">
+          <h2>Event stream</h2>
+          <span className="count">{filtered.length} shown · {events.length} retained</span>
+        </div>
+        <div className="feed-controls">
+          <input aria-label="Search events" placeholder="Search flow, protocol…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <select aria-label="Filter by risk" value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)}>
+            <option value="all">All risk</option><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option>
+          </select>
+          <select aria-label="Filter by source" value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
+            <option value="all">All sources</option><option value="replay">Replay</option><option value="live">Live</option><option value="pcap">PCAP</option><option value="simulated">Preview</option>
+          </select>
+        </div>
+      </div>
+      <div className="feed-actions" style={{ padding: "0 16px 10px" }}>
+        <button className="feed-action" onClick={onPauseToggle}>{paused ? "Resume stream" : "Pause view"}</button>
+        <button className="feed-action" onClick={() => downloadEvents(filtered)} disabled={!filtered.length}>Export filtered CSV</button>
+        <button className="feed-action" onClick={onClear} disabled={!events.length}>Clear events</button>
+      </div>
       <div className="feed">
         {events.length === 0 ? (
-          <div className="feed-empty">Waiting for the first flow…</div>
+          <div className="feed-empty"><strong>Waiting for events</strong><span>Incoming risk assessments will appear here.</span></div>
+        ) : filtered.length === 0 ? (
+          <div className="feed-empty"><strong>No matching events</strong><span>Try a different search or filter.</span></div>
         ) : (
-          events.map((e) => (
-            <div className={`feed-row risk-${e.risk_level} src-${e.source || "replay"}`} key={e.flow_id + e.timestamp}>
-              <span className="flow-id">{e.flow_id}</span>
-              <span className="proto">{e.protocol || "—"}</span>
-              <span className="category">{e.attack_category || (e.source && e.source !== "replay" ? `${e.source} traffic` : "—")}</span>
-              <span className="score">{e.final_score.toFixed(3)}</span>
-              <span className={`pill ${e.risk_level}`}>{e.risk_level}</span>
-            </div>
-          ))
+          <>
+            <div className="feed-column-head"><span>Time</span><span>{isSummary ? "Summary ID" : "Flow ID"}</span><span>Proto</span><span>Category / source</span><span style={{ textAlign: "right" }}>{isSummary ? "Alert share" : "Score"}</span><span style={{ textAlign: "right" }}>Risk</span></div>
+            {filtered.map((e) => (
+              <div className={`feed-row risk-${e.risk_level} src-${e.source || "replay"}`} key={e.flow_id + e.timestamp}>
+                <span className="event-time">{new Date(e.timestamp * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</span>
+                <span className="flow-id" title={e.flow_id}>{e.flow_id}</span>
+                <span className="proto">{e.protocol || "—"}</span>
+                <span className="category">{e.attack_category || (e.source && e.source !== "replay" ? `${e.source} traffic` : "—")}</span>
+                <span className="score">{e.source === "live" || e.source === "pcap" ? `${(e.final_score * 100).toFixed(1)}%` : e.final_score.toFixed(3)}</span>
+                <span className={`pill ${e.risk_level}`}>{e.risk_level}</span>
+              </div>
+            ))}
+          </>
         )}
       </div>
     </div>
   );
 }
 
-function StatsStrip({ events, connectedSince }) {
+function downloadEvents(events) {
+  if (!events.length) return;
+  const columns = ["timestamp", "flow_id", "source", "risk_level", "final_score", "protocol", "attack_category"];
+  const escape = (value) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const rows = [columns.join(","), ...events.map((event) => columns.map((key) => escape(event[key])).join(","))];
+  const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `ids-events-${new Date().toISOString().replaceAll(":", "-")}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function StatsStrip({ events, connectedSince, now }) {
   const total = events.length;
   const highCount = events.filter((e) => e.risk_level === "High").length;
   const avg = total ? events.reduce((s, e) => s + e.final_score, 0) / total : 0;
-  const uptimeSec = Math.max(0, Math.floor((Date.now() - connectedSince) / 1000));
+  const isSummary = events[0] && events[0].source !== "replay" && events[0].source !== "simulated";
+  const uptimeSec = Math.max(0, Math.floor((now - connectedSince) / 1000));
   const uptime = uptimeSec < 60 ? `${uptimeSec}s` : `${Math.floor(uptimeSec / 60)}m ${uptimeSec % 60}s`;
   return (
     <div className="stats-strip">
-      <div className="stat-tile"><div className="stat-label">Flows scored</div><div className="stat-value">{total}</div></div>
-      <div className="stat-tile"><div className="stat-label">High risk</div><div className="stat-value" style={{ color: highCount ? "var(--high)" : "var(--text)" }}>{total ? `${Math.round((highCount / total) * 100)}%` : "—"}</div></div>
-      <div className="stat-tile"><div className="stat-label">Avg score</div><div className="stat-value">{avg.toFixed(3)}</div></div>
+      <div className="stat-tile"><div className="stat-label">Recent readings</div><div className="stat-value">{total}</div></div>
+      <div className="stat-tile"><div className="stat-label">High-risk readings</div><div className="stat-value" style={{ color: highCount ? "var(--high)" : "var(--text)" }}>{total ? `${Math.round((highCount / total) * 100)}%` : "—"}</div></div>
+      <div className="stat-tile"><div className="stat-label">{isSummary ? "Avg alert share" : "Avg score"}</div><div className="stat-value">{total ? (isSummary ? `${(avg * 100).toFixed(1)}%` : avg.toFixed(3)) : "—"}</div></div>
       <div className="stat-tile"><div className="stat-label">Session</div><div className="stat-value">{uptime}</div></div>
     </div>
   );
 }
 
 function StatusBadge({ status }) {
-  const copy = { connecting: "Connecting…", live: "Connected", simulated: "Simulated data", offline: "Reconnecting…" }[status];
+  const copy = { connecting: "Connecting", live: "Connected", simulated: "Preview data", offline: "Offline · retrying" }[status];
   return <span className="mode-badge"><span className={`conn-dot ${status}`}></span>{copy}</span>;
+}
+
+function RecentEvents({ events, onViewAll }) {
+  const recent = events.slice(0, 5);
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2>Recent readings</h2>
+        <button className="text-button" onClick={onViewAll}>Open event stream</button>
+      </div>
+      {recent.length === 0 ? (
+        <div className="feed-empty"><strong>No readings yet</strong><span>Events appear when the selected source is connected.</span></div>
+      ) : (
+        <div className="recent-list">
+          {recent.map((event) => (
+            <div className="recent-row" key={`${event.flow_id}-${event.timestamp}`}>
+              <span className="recent-time">{new Date(event.timestamp * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</span>
+              <span className="recent-category" title={event.attack_category || event.flow_id}>
+                {event.attack_category || (event.source === "live" ? "Live window summary" : event.source === "pcap" ? "Recorded window summary" : event.source === "simulated" ? "Preview event" : event.flow_id)}
+              </span>
+              <span className="recent-score">{event.source === "live" || event.source === "pcap" ? `${(event.final_score * 100).toFixed(1)}%` : event.final_score.toFixed(3)}</span>
+              <span className={`pill ${event.risk_level}`}>{event.risk_level}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LabStatus({ label, value, ready }) {
+  return (
+    <div className="lab-status">
+      <div className="lab-status-label">{label}</div>
+      <div className={`lab-status-value ${ready ? "ready" : "waiting"}`}>{value}</div>
+    </div>
+  );
+}
+
+function LabWorkspace({ state, busyAction, error, onAction, liveReadings }) {
+  const ready = state.privileges_ready;
+  const setupNeeded = !state.helper_installed || !ready;
+  const engineAttached = state.engine_mode === "live";
+  return (
+    <div className="lab-workspace">
+      <div className="lab-intro">
+        <div>
+          <h2>Capture from the isolated lab only</h2>
+          <p>Bring up the fixed two-namespace lab, then attach the scorer to packets captured on its server-side virtual interface. This never captures from a host network interface.</p>
+        </div>
+        <span className={`lab-state-tag ${ready ? "ready" : "waiting"}`}>
+          <span className={`conn-dot ${ready ? "live" : "connecting"}`}></span>
+          {state.loading ? "Checking controls" : ready ? "Host controls ready" : "Setup required"}
+        </span>
+      </div>
+
+      {setupNeeded && (
+        <section className="lab-setup" aria-labelledby="lab-setup-title">
+          <h2 id="lab-setup-title">{state.loading ? "Checking host setup…" : "One-time host setup"}</h2>
+          {!error && state.helper_installed && state.message && <div>{state.message}</div>}
+          {!state.loading && (
+            <ol>
+              {!state.helper_installed && <li>Prepare required local packages and the test site: <code>bash lab/lab_setup.sh</code><div className="lab-setup-note">Read the setup guide first: this installs host packages and disables the system nginx service.</div></li>}
+              <li>After reviewing the scripts, install the restricted root helper: <code>sudo bash lab/install_dashboard_helper.sh</code></li>
+            </ol>
+          )}
+        </section>
+      )}
+      {error && <div className="lab-error" role="alert">{error}</div>}
+
+      <div className="lab-status-grid">
+        <LabStatus label="Isolated namespaces" value={state.loading ? "Checking…" : state.lab_up ? "Running" : "Stopped"} ready={state.lab_up} />
+        <LabStatus label="Packet capture" value={state.loading ? "Checking…" : state.capture_running ? "Capturing" : "Idle"} ready={state.capture_running} />
+        <LabStatus label="Live summaries retained" value={liveReadings} ready={liveReadings > 0} />
+      </div>
+
+      <div className="lab-body-grid">
+        <section className="lab-panel">
+          <h2>Lab network</h2>
+          <p>Fixed virtual cable between two network namespaces. Both namespaces have no route beyond this lab segment.</p>
+          <div className="lab-topology" aria-label="Lab traffic flows from lab-t to lab-s over an isolated virtual cable">
+            <div className="lab-node">
+              <div className="lab-node-name">lab-t</div>
+              <div className="lab-node-role">Traffic generator</div>
+              <div className="lab-node-address">192.168.77.20</div>
+            </div>
+            <div className="lab-link" aria-hidden="true"></div>
+            <div className="lab-node">
+              <div className="lab-node-name">lab-s</div>
+              <div className="lab-node-role">Web server · capture point</div>
+              <div className="lab-node-address">192.168.77.10 · veth-s</div>
+            </div>
+          </div>
+          <div className="lab-safety">Capture filter: IPv4 and ARP, excluding SSH. The UI exposes no interface or target selector.</div>
+        </section>
+
+        <section className="lab-panel">
+          <h2>Lab controls</h2>
+          <p>Operations use fixed, root-owned scripts through the restricted helper.</p>
+          <div className="lab-controls">
+            <div className="lab-control-row">
+              <div className="lab-control-copy">
+                <div className="lab-control-title">Isolated network</div>
+                <div className="lab-control-hint">{state.lab_up ? "Stopping also terminates capture and lab traffic." : "Creates the namespaces and starts the lab web server."}</div>
+              </div>
+              {state.lab_up ? (
+                <button className="lab-button danger" disabled={!ready || !!busyAction} onClick={() => onAction("/down")}>
+                  {busyAction === "/down" ? "Stopping…" : "Stop lab"}
+                </button>
+              ) : (
+                <button className="lab-button primary" disabled={!ready || !!busyAction} onClick={() => onAction("/up")}>
+                  {busyAction === "/up" ? "Starting…" : "Start lab"}
+                </button>
+              )}
+            </div>
+            <div className="lab-control-row">
+              <div className="lab-control-copy">
+                <div className="lab-control-title">Packet capture and scoring</div>
+                <div className="lab-control-hint">
+                  {engineAttached
+                    ? liveReadings > 0
+                      ? `${liveReadings} live summaries retained in the event stream.`
+                      : "Capture and scoring are active, but waiting for traffic. Run lab/run_phases.sh from the project root to generate lab packets."
+                    : state.capture_running
+                      ? "Capture is active, but the live scorer is not attached."
+                      : "Switches this dashboard from replay to the live packet scorer."}
+                </div>
+              </div>
+              {state.capture_running && engineAttached ? (
+                <button className="lab-button danger" disabled={!ready || !!busyAction} onClick={() => onAction("/capture/stop")}>
+                  {busyAction === "/capture/stop" ? "Stopping…" : "Stop capture"}
+                </button>
+              ) : (
+                <button className="lab-button primary" disabled={!ready || !state.lab_up || !!busyAction} onClick={() => onAction("/capture/start")}>
+                  {busyAction === "/capture/start" ? "Starting…" : state.capture_running ? "Attach live scorer" : "Start capture"}
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="lab-traffic">
+        <div>
+          <h2>Generate demo traffic</h2>
+          <p>Traffic phases stay CLI-only. Start capture first, then run the built-in rate-limited phases from the project root; they target only the isolated lab server.</p>
+        </div>
+        <code>sudo bash lab/run_phases.sh</code>
+      </section>
+    </div>
+  );
 }
 
 function Dashboard({ config, authHook }) {
   const { auth, signOut, invalidateSession } = authHook;
-  const { status, events } = useRiskFeed(config.wsUrl, auth, invalidateSession);
-  const current = events[0] || null;
+  const { status, events, clearEvents: resetEvents, feedError } = useRiskFeed(config.wsUrl, auth, invalidateSession);
+  const [paused, setPaused] = useState(false);
+  const [pausedEvents, setPausedEvents] = useState(null);
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === "light" ? "light" : "dark");
+  const isAdmin = auth.role === "admin" && auth.mode !== "preview" && Boolean(auth.token);
+  const lab = useLabControl(config.apiBase, auth, isAdmin, invalidateSession);
+  const [activeView, setActiveView] = useState(() => {
+    const hash = window.location.hash.slice(1);
+    return ["overview", "events", "lab"].includes(hash) ? hash : "overview";
+  });
+  const shownEvents = paused ? (pausedEvents || events) : events;
+  const current = shownEvents[0] || null;
   const connectedSince = useRef(Date.now()).current;
+  const [now, setNow] = useState(Date.now());
   const role = auth.role;
+  const lastEngineMode = useRef(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      lastEngineMode.current = null;
+      return;
+    }
+    const engineMode = lab.labState.engine_mode;
+    if (!["replay", "live", "playback"].includes(engineMode)) return;
+    if (lastEngineMode.current && lastEngineMode.current !== engineMode) {
+      resetEvents();
+      setPaused(false);
+      setPausedEvents(null);
+    }
+    lastEngineMode.current = engineMode;
+  }, [isAdmin, lab.labState.engine_mode, resetEvents]);
+
+  useEffect(() => {
+    const syncView = () => {
+      const hash = window.location.hash.slice(1);
+      setActiveView(hash === "events" ? "events" : hash === "lab" && isAdmin ? "lab" : "overview");
+    };
+    window.addEventListener("hashchange", syncView);
+    syncView();
+    return () => window.removeEventListener("hashchange", syncView);
+  }, [isAdmin]);
+
+  const navigate = (view) => {
+    const next = view === "lab" && !isAdmin ? "overview" : view;
+    if (window.location.hash !== `#${next}`) window.location.hash = next;
+    setActiveView(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const togglePause = () => {
+    if (paused) {
+      setPaused(false);
+      setPausedEvents(null);
+    } else {
+      setPausedEvents(events);
+      setPaused(true);
+    }
+  };
+  const clearEvents = () => {
+    resetEvents();
+    setPaused(false);
+    setPausedEvents(null);
+  };
+  const toggleTheme = () => {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    try { window.localStorage.setItem("idsDashboardTheme", nextTheme); } catch (e) {}
+  };
+  const viewInfo = {
+    overview: ["Overview", "A live read on current risk, recent alerts, and the source feeding this workspace."],
+    events: ["Event stream", "Search, filter, pause, and export the latest risk readings retained by this session."],
+    lab: ["Isolated lab", "Start the isolated network and stream captured packets into live risk scoring."],
+  }[activeView] || ["Overview", "A live read on current risk, recent alerts, and the source feeding this workspace."];
+  const engineSource = isAdmin
+    ? { replay: "replay", live: "live", playback: "pcap" }[lab.labState.engine_mode]
+    : null;
+  const source = engineSource || current?.source;
+  const sourceLabel = status === "simulated" ? "Preview simulation"
+    : source === "live" ? "Live lab capture"
+    : source === "pcap" ? "Recorded lab capture"
+    : source === "replay" ? "Dataset replay"
+    : "Waiting for data";
 
   return (
-    <div className="app">
-      {current && current.source && current.source !== "replay" && (
-        <div className="mode-banner">
-          {current.source === "live" ? "LIVE" : "RECORDED"} lab traffic. Each reading summarizes the last 50 windows of packets captured in an isolated lab. Scores are not validated for this traffic type.
-        </div>
-      )}
-      <div className="topbar">
-        <div className="topbar-left">
+    <div className="workspace-shell">
+      <aside className="side-rail">
+        <div className="rail-brand">
           <div className="topbar-mark">FR</div>
-          <div>
-            <h1>Flow Risk Monitor</h1>
-            <div className="subtitle">Isolation Forest, Autoencoder, and GMM ensemble — CICIoT2023 dataset replay</div>
-          </div>
+          <div><div className="rail-brand-name">Flow Risk Monitor</div><div className="rail-brand-caption">Network operations</div></div>
         </div>
-        <div className="topbar-right">
-          <span className="mode-badge">{current && current.source === "live" ? "Live lab capture" : current && current.source === "pcap" ? "Recorded lab capture" : "Dataset replay"}</span>
+        <nav className="workspace-nav" aria-label="Workspace">
+          <button aria-current={activeView === "overview" ? "page" : undefined} onClick={() => navigate("overview")}><span className="nav-mark">01</span>Overview</button>
+          <button aria-current={activeView === "events" ? "page" : undefined} onClick={() => navigate("events")}><span className="nav-mark">02</span>Event stream</button>
+          {isAdmin && <button aria-current={activeView === "lab" ? "page" : undefined} onClick={() => navigate("lab")}><span className="nav-mark">03</span>Isolated lab</button>}
+        </nav>
+        <div className="rail-spacer"></div>
+        <div className="rail-connection"><span className={`conn-dot ${status}`}></span>{status === "live" ? "Stream connected" : status === "simulated" ? "Preview stream" : status === "offline" ? "Stream offline" : "Connecting"}</div>
+        <div className="rail-account">
+          <div className="rail-account-copy"><div className="rail-account-name">{auth.email}</div><div className="rail-account-role">{role} account</div></div>
           <span className={`role-badge ${role}`}>{role}</span>
-          <StatusBadge status={status} />
-          <span className="signout-link" onClick={signOut}>Sign out</span>
         </div>
-      </div>
+      </aside>
 
-      {status === "simulated" && (
-        <div className="sim-banner">
-          {auth.mode === "preview"
-            ? <>Preview mode — no backend connection. Sign in with a real account once your backend is running to see live scores.</>
-            : <>Showing simulated scores — no backend found at <code>{config.wsUrl}</code>. Start yours with <code>uvicorn backend.main:app --reload</code>.</>}
-        </div>
-      )}
-
-      <StatsStrip events={events} connectedSince={connectedSince} />
-
-      <div className="grid">
-        <div className="feed-col">
-          <AlertsStrip events={events} />
-          <Feed events={events} />
-        </div>
-        <div className="sidebar">
-          <div className="panel session-card">
-            <div className="session-who">
-              <span className="session-email">{auth.email}</span>
-              <span className="session-role">{role} account</span>
-            </div>
+      <main className="workspace-main">
+        <header className="workspace-header">
+          <div className="workspace-heading"><h1>{viewInfo[0]}</h1><p>{viewInfo[1]}</p></div>
+          <div className="workspace-actions">
+            <span className="mode-badge">{sourceLabel}</span>
+            <StatusBadge status={status} />
+            <button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>
+              {theme === "dark" ? "Light theme" : "Dark theme"}
+            </button>
+            <button className="signout-link" onClick={signOut}>Sign out</button>
           </div>
-          <RiskGauge current={current} />
-          <ModelBreakdown current={current} role={role} />
-          <TrendChart events={events} />
-          <CategoryDistribution events={events} role={role} />
-          <ProtocolDistribution events={events} />
-        </div>
-      </div>
+        </header>
 
-      <div className="footer">
-        <div className="legend">
-          <span className="legend-item"><span className="legend-dot" style={{ background: "var(--low)" }}></span>Low</span>
-          <span className="legend-item"><span className="legend-dot" style={{ background: "var(--medium)" }}></span>Medium</span>
-          <span className="legend-item"><span className="legend-dot" style={{ background: "var(--high)" }}></span>High</span>
+        <div className="workspace-content">
+          {current && (current.source === "live" || current.source === "pcap") && (
+            <div className="source-callout">
+              <span aria-hidden="true">●</span>
+              <span><strong>{current.source === "live" ? "Live capture" : "PCAP playback"}.</strong> The score is the share of flagged windows in a rolling 50-window sample, not a per-flow prediction. This traffic type is not validated against the replay dataset.</span>
+            </div>
+          )}
+          {status === "simulated" && (
+            <div className="connection-callout" role="status">
+              <span className="conn-dot simulated"></span>
+              <span><strong>Preview data only.</strong> These generated events are illustrative and are not coming from the IDS backend or a packet capture.</span>
+            </div>
+          )}
+          {status === "offline" && auth.mode !== "preview" && (
+            <div className="connection-callout" role="status">
+              <span className="conn-dot offline"></span>
+              <span><strong>Backend disconnected.</strong> No synthetic replacement events are shown. Existing readings remain visible while the client retries the WebSocket.</span>
+            </div>
+          )}
+          {isAdmin && activeView !== "lab" && lab.labState.engine_mode === "live"
+            && !events.some((event) => event.source === "live") && (
+              <div className="connection-callout" role="status">
+                <span className="conn-dot connecting"></span>
+                <span><strong>Live scoring is active, waiting for packets.</strong> Capture is passive. Run <code>sudo bash lab/run_phases.sh</code> from the project root to generate traffic inside the isolated lab.</span>
+              </div>
+            )}
+          {feedError && <div className="data-warning" role="alert">{feedError}</div>}
+          {paused && <div className="connection-callout" role="status"><strong>View paused.</strong> New events continue arriving; resume to update the workspace.</div>}
+
+          {activeView === "overview" && (
+            <>
+              <StatsStrip events={shownEvents} connectedSince={connectedSince} now={now} />
+              <div className="overview-grid">
+                <div className="overview-primary">
+                  <TrendChart events={shownEvents} />
+                  <AlertsStrip events={shownEvents} />
+                  <RecentEvents events={shownEvents} onViewAll={() => navigate("events")} />
+                </div>
+                <div className="overview-aside">
+                  <RiskGauge current={current} status={status} />
+                  <ModelBreakdown current={current} role={role} />
+                  <ProtocolDistribution events={shownEvents} />
+                  <CategoryDistribution events={shownEvents} role={role} />
+                </div>
+              </div>
+            </>
+          )}
+          {activeView === "events" && (
+            <div className="event-workspace">
+              <StatsStrip events={shownEvents} connectedSince={connectedSince} now={now} />
+              <AlertsStrip events={shownEvents} />
+              <Feed events={shownEvents} paused={paused} onPauseToggle={togglePause} onClear={clearEvents} />
+            </div>
+          )}
+          {activeView === "lab" && isAdmin && (
+            <LabWorkspace
+              state={lab.labState}
+              busyAction={lab.busyAction}
+              error={lab.error}
+              onAction={lab.act}
+              liveReadings={events.filter((event) => event.source === "live").length}
+            />
+          )}
         </div>
-        <div>Attack category shown is ground truth from the replayed dataset, not a model prediction.</div>
-      </div>
+
+        <footer className="workspace-footer">
+          <div className="legend">
+            <span className="legend-item"><span className="legend-dot" style={{ background: "var(--low)" }}></span>Low</span>
+            <span className="legend-item"><span className="legend-dot" style={{ background: "var(--medium)" }}></span>Medium</span>
+            <span className="legend-item"><span className="legend-dot" style={{ background: "var(--high)" }}></span>High</span>
+          </div>
+          <div className="footer-note">Replay categories are dataset ground truth, not model predictions. Live lab summaries are rolling window shares.</div>
+        </footer>
+      </main>
     </div>
   );
 }
@@ -989,13 +1779,11 @@ function App() {
   const boot = useBackendBoot(config.apiBase);
 
   useEffect(() => {
-    // Dark is the deliberate default (see the CSS comment above the
-    // [data-theme="light"] block) -- light is opt-in only, via
-    // ?theme=light, never inferred from the OS/browser preference.
     const params = new URLSearchParams(window.location.search);
-    if (params.get("theme") === "light") {
-      document.documentElement.setAttribute("data-theme", "light");
-    }
+    let savedTheme = null;
+    try { savedTheme = window.localStorage.getItem("idsDashboardTheme"); } catch (e) {}
+    const theme = params.get("theme") || savedTheme || "dark";
+    document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
   }, []);
 
   // Wait for the backend to actually respond before offering sign-in --
